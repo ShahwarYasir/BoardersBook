@@ -1,0 +1,339 @@
+import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:provider/provider.dart';
+import '../data/review_store.dart';
+import '../models/hostel.dart';
+import '../theme/app_colors.dart';
+import '../widgets/app_text_field.dart';
+import '../widgets/bottom_nav_bar.dart';
+import '../widgets/hostel_card.dart';
+import 'hostel_detail_screen.dart';
+
+class HostelListScreen extends StatefulWidget {
+  const HostelListScreen({super.key});
+
+  @override
+  State<HostelListScreen> createState() => _HostelListScreenState();
+}
+
+class _HostelListScreenState extends State<HostelListScreen> {
+  int _currentTabIndex = 0;
+  String _selectedCategory = 'All';
+  String _searchQuery = '';
+  final TextEditingController _searchController = TextEditingController();
+
+  final List<String> _categories = const [
+    'All',
+    'Boys',
+    'Girls',
+    'Budget',
+    'Top rated',
+  ];
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _showStubSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  List<Hostel> _getFilteredHostels(List<Hostel> source) {
+    List<Hostel> list = List.from(source);
+
+    if (_searchQuery.trim().isNotEmpty) {
+      final query = _searchQuery.trim().toLowerCase();
+      list = list.where((h) {
+        final matchesName = h.name.toLowerCase().contains(query);
+        final matchesStreet = h.street.toLowerCase().contains(query);
+        final matchesLandmark =
+            h.landmark?.toLowerCase().contains(query) ?? false;
+        return matchesName || matchesStreet || matchesLandmark;
+      }).toList();
+    }
+
+    switch (_selectedCategory) {
+      case 'Boys':
+        list = list.where((h) => h.gender == Gender.boys).toList();
+        break;
+      case 'Girls':
+        list = list.where((h) => h.gender == Gender.girls).toList();
+        break;
+      case 'Budget':
+        list.sort((a, b) {
+          final aRent = a.startingRoom?.monthlyRent;
+          final bRent = b.startingRoom?.monthlyRent;
+          if (aRent != null && bRent != null) {
+            return aRent.compareTo(bRent);
+          }
+          if (aRent != null) return -1;
+          if (bRent != null) return 1;
+          return 0;
+        });
+        break;
+      case 'Top rated':
+        list.sort((a, b) {
+          final aRating = (a.reviewCount > 0) ? a.ratingAverage : null;
+          final bRating = (b.reviewCount > 0) ? b.ratingAverage : null;
+          if (aRating != null && bRating != null) {
+            return bRating.compareTo(aRating);
+          }
+          if (aRating != null) return -1;
+          if (bRating != null) return 1;
+          return 0;
+        });
+        break;
+      case 'All':
+      default:
+        break;
+    }
+
+    return list;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.beige,
+      body: SafeArea(
+        top: false,
+        bottom: true,
+        child: Column(
+          children: [
+            Expanded(
+              child: _currentTabIndex == 0
+                  ? _buildHostelsTab()
+                  : _buildPlaceholderTab(
+                      _currentTabIndex == 1 ? 'Food' : 'Profile',
+                    ),
+            ),
+            BottomNavBar(
+              currentIndex: _currentTabIndex,
+              onTap: (index) {
+                setState(() {
+                  _currentTabIndex = index;
+                });
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPlaceholderTab(String title) {
+    return Center(
+      child: Text(
+        title,
+        style: const TextStyle(
+          fontSize: 22,
+          fontWeight: FontWeight.w700,
+          color: AppColors.text,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHostelsTab() {
+    final allHostels = context.watch<ReviewStore>().hostels.toList();
+    final hostels = _getFilteredHostels(allHostels);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Header (top padding 56 including status bar, horizontal 20, spacing 14)
+        Padding(
+          padding: const EdgeInsets.only(
+            top: 56,
+            left: 20,
+            right: 20,
+            bottom: 0,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Location & Title
+              const Row(
+                children: [
+                  Icon(
+                    LucideIcons.mapPin,
+                    size: 14,
+                    color: AppColors.teal,
+                  ),
+                  SizedBox(width: 4),
+                  Text(
+                    'Hostel City, Islamabad',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textSub,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Find your hostel',
+                style: TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.text,
+                ),
+              ),
+              const SizedBox(height: 14),
+
+              // Search row (gap 10)
+              Row(
+                children: [
+                  Expanded(
+                    child: AppTextField(
+                      controller: _searchController,
+                      hintText: 'Search by name or street',
+                      prefixIcon: LucideIcons.search,
+                      onChanged: (val) {
+                        setState(() {
+                          _searchQuery = val;
+                        });
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Semantics(
+                    button: true,
+                    label: 'Filters',
+                    child: SizedBox(
+                      width: 52,
+                      height: 52,
+                      child: Material(
+                        color: AppColors.navy,
+                        borderRadius: BorderRadius.circular(14),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: () => _showStubSnackBar('Filters tapped'),
+                          child: const Center(
+                            child: Icon(
+                              LucideIcons.slidersHorizontal,
+                              size: 22,
+                              color: AppColors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+
+              // Chip row (gap 8, horizontally scrollable)
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: _categories.map((category) {
+                    final isSelected = _selectedCategory == category;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: Semantics(
+                        button: true,
+                        selected: isSelected,
+                        label: category,
+                        child: InkWell(
+                          onTap: () {
+                            setState(() {
+                              _selectedCategory = category;
+                            });
+                          },
+                          borderRadius: BorderRadius.circular(20),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 44),
+                            child: Container(
+                              height: 40,
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 16),
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? AppColors.navy
+                                    : AppColors.white,
+                                borderRadius: BorderRadius.circular(20),
+                                border: isSelected
+                                    ? null
+                                    : Border.all(
+                                        color: AppColors.border,
+                                        width: 1,
+                                      ),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                category,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w500,
+                                  color: isSelected
+                                      ? AppColors.white
+                                      : AppColors.text,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 14),
+
+        // List
+        Expanded(
+          child: hostels.isEmpty
+              ? const Center(
+                  child: Text(
+                    'No hostels found',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textSub,
+                    ),
+                  ),
+                )
+              : ListView.separated(
+                  padding: const EdgeInsets.only(
+                    left: 20,
+                    right: 20,
+                    bottom: 16,
+                  ),
+                  itemCount: hostels.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 16),
+                  itemBuilder: (context, index) {
+                    final hostel = hostels[index];
+                    return HostelCard(
+                      hostel: hostel,
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => HostelDetailScreen(hostelId: hostel.id),
+                          ),
+                        );
+                      },
+                      onFavoriteTap: () {
+                        _showStubSnackBar('Saved to favorites');
+                      },
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+}
