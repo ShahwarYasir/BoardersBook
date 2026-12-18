@@ -17,6 +17,12 @@ class FoodStore extends ChangeNotifier {
 
   List<FoodPlace> get places => List.unmodifiable(_places);
 
+  @visibleForTesting
+  void resetForTesting() {
+    _places = List<FoodPlace>.from(mockFoodPlaces);
+    notifyListeners();
+  }
+
   FoodPlace? placeById(String id) {
     try {
       return _places.firstWhere((place) => place.id == id);

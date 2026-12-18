@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -7,26 +8,26 @@ import '../utils/formatters.dart';
 import 'rating_pill.dart';
 import 'tag_chip.dart';
 
+IconData foodCategoryIconFor(FoodCategory category) {
+  switch (category) {
+    case FoodCategory.desi:
+      return LucideIcons.utensils;
+    case FoodCategory.fastFood:
+      return LucideIcons.hamburger;
+    case FoodCategory.cafe:
+      return LucideIcons.coffee;
+    case FoodCategory.bakery:
+      return LucideIcons.croissant;
+    case FoodCategory.chinese:
+      return LucideIcons.soup;
+  }
+}
+
 class FoodCard extends StatelessWidget {
   final FoodPlace place;
   final VoidCallback onTap;
 
   const FoodCard({super.key, required this.place, required this.onTap});
-
-  IconData get _categoryIcon {
-    switch (place.category) {
-      case FoodCategory.desi:
-        return LucideIcons.utensils;
-      case FoodCategory.fastFood:
-        return LucideIcons.hamburger;
-      case FoodCategory.cafe:
-        return LucideIcons.coffee;
-      case FoodCategory.bakery:
-        return LucideIcons.croissant;
-      case FoodCategory.chinese:
-        return LucideIcons.soup;
-    }
-  }
 
   String get _accessibilityLabel {
     final price = place.startingPrice;
@@ -79,7 +80,7 @@ class FoodCard extends StatelessWidget {
                         ),
                         Center(
                           child: Icon(
-                            _categoryIcon,
+                            foodCategoryIconFor(place.category),
                             size: 38,
                             color: AppColors.navy,
                           ),
