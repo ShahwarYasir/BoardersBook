@@ -16,6 +16,9 @@ import 'food_detail_screen.dart';
 import 'hostel_detail_screen.dart';
 
 class MapScreen extends StatefulWidget {
+  @visibleForTesting
+  static bool debugUseNetworkTiles = true;
+
   final List<Hostel>? hostels;
   final List<FoodPlace>? foodPlaces;
   final String? focusFoodPlaceId;
@@ -233,7 +236,7 @@ class _MapScreenState extends State<MapScreen> {
               onLongPress: _debugPin,
             ),
             children: [
-              if (widget.useNetworkTiles)
+              if (widget.useNetworkTiles && MapScreen.debugUseNetworkTiles)
                 TileLayer(
                   urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                   userAgentPackageName: 'com.boardersbook.boardersbook',

@@ -7,7 +7,11 @@ import 'package:boardersbook/screens/food_list_screen.dart';
 import 'package:boardersbook/screens/map_screen.dart';
 import 'package:boardersbook/theme/app_theme.dart';
 
-Widget app(Widget home) => MaterialApp(theme: AppTheme.lightTheme, home: home);
+Widget app(Widget home, {Key? key}) => MaterialApp(
+  key: key,
+  theme: AppTheme.lightTheme,
+  home: home,
+);
 
 void sizePhone(WidgetTester tester, double width) {
   tester.view.physicalSize = Size(width * 2, 844 * 2);
@@ -26,7 +30,12 @@ Future<void> submitReview(WidgetTester tester) async {
 }
 
 void main() {
-  setUp(() => FoodStore.instance.resetForTesting());
+  setUp(() {
+    FoodStore.instance.resetForTesting();
+    MapScreen.debugUseNetworkTiles = false;
+  });
+
+  tearDown(() => MapScreen.debugUseNetworkTiles = true);
 
   testWidgets('resolver supplies reviewer identity to food review', (
     tester,
@@ -73,9 +82,19 @@ void main() {
   testWidgets('food map button opens map on phone widths', (tester) async {
     for (final width in [390.0, 320.0]) {
       sizePhone(tester, width);
-      await tester.pumpWidget(app(const Scaffold(body: FoodListScreen())));
+      await tester.pumpWidget(
+        app(
+          const Scaffold(body: FoodListScreen()),
+          key: ValueKey('food-map-width-$width'),
+        ),
+      );
       final mapButton = find.byKey(const ValueKey('food-open-map'));
-      await tester.ensureVisible(mapButton);
+      expect(mapButton, findsOneWidget);
+      final buttonRect = tester.getRect(mapButton);
+      expect(
+        buttonRect.overlaps(Rect.fromLTWH(0, 0, width, 844)),
+        isTrue,
+      );
       await tester.tap(mapButton);
       await tester.pumpAndSettle();
       expect(find.byType(MapScreen), findsOneWidget);

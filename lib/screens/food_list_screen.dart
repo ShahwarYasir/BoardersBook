@@ -99,12 +99,12 @@ class _FoodListScreenState extends State<FoodListScreen> {
                   children: [
                     Row(
                       children: [
-                        Icon(
+                        const Icon(
                           LucideIcons.mapPin,
                           size: 14,
                           color: AppColors.teal,
                         ),
-                        SizedBox(width: 4),
+                        const SizedBox(width: 4),
                         const Expanded(
                           child: Text(
                             'COMSATS, Islamabad',
@@ -117,13 +117,13 @@ class _FoodListScreenState extends State<FoodListScreen> {
                         ),
                         const SizedBox(width: 8),
                         Semantics(
-                          key: const ValueKey('food-open-map'),
                           button: true,
                           label: 'Open map',
                           child: Material(
                             color: AppColors.white,
                             shape: const CircleBorder(),
                             child: InkWell(
+                              key: const ValueKey('food-open-map'),
                               customBorder: const CircleBorder(),
                               onTap: () => Navigator.of(context).push(
                                 MaterialPageRoute<void>(
