@@ -2,14 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../data/favorites_store.dart';
+import '../data/food_store.dart';
 import '../data/review_store.dart';
+import '../services/auth_service.dart';
 import '../models/hostel.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_text_field.dart';
 import '../widgets/bottom_nav_bar.dart';
 import '../widgets/hostel_card.dart';
 import 'compare_hostels_screen.dart';
+import 'food_list_screen.dart';
 import 'hostel_detail_screen.dart';
+import 'map_screen.dart';
 import 'profile_screen.dart';
 
 class HostelListScreen extends StatefulWidget {
@@ -24,6 +28,12 @@ class _HostelListScreenState extends State<HostelListScreen> {
   String _selectedCategory = 'All';
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    FoodStore.reviewerNameResolver = () => AuthService.instance.displayName;
+  }
 
   final List<String> _categories = const [
     'All',
@@ -115,7 +125,7 @@ class _HostelListScreenState extends State<HostelListScreen> {
                   ? _buildHostelsTab()
                   : _currentTabIndex == 2
                       ? const ProfileScreen()
-                      : _buildPlaceholderTab('Food'),
+                      : const FoodListScreen(),
             ),
             BottomNavBar(
               currentIndex: _currentTabIndex,
@@ -126,19 +136,6 @@ class _HostelListScreenState extends State<HostelListScreen> {
               },
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPlaceholderTab(String title) {
-    return Center(
-      child: Text(
-        title,
-        style: const TextStyle(
-          fontSize: 22,
-          fontWeight: FontWeight.w700,
-          color: AppColors.text,
         ),
       ),
     );
@@ -163,7 +160,7 @@ class _HostelListScreenState extends State<HostelListScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Location & Title
-              const Row(
+              Row(
                 children: [
                   Icon(
                     LucideIcons.mapPin,
@@ -171,12 +168,36 @@ class _HostelListScreenState extends State<HostelListScreen> {
                     color: AppColors.teal,
                   ),
                   SizedBox(width: 4),
-                  Text(
+                  const Expanded(child: Text(
                     'Hostel City, Islamabad',
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
                       color: AppColors.textSub,
+                    ),
+                  )),
+                  const SizedBox(width: 8),
+                  Semantics(
+                    button: true,
+                    label: 'Open map',
+                    child: Material(
+                      color: AppColors.white,
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => MapScreen(
+                              hostels: context.read<ReviewStore>().hostels,
+                            ),
+                          ),
+                        ),
+                        child: const SizedBox(
+                          width: 44,
+                          height: 44,
+                          child: Icon(LucideIcons.map, size: 20, color: AppColors.navy),
+                        ),
+                      ),
                     ),
                   ),
                 ],

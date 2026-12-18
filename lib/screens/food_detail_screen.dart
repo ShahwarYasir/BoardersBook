@@ -27,6 +27,7 @@ class FoodDetailScreen extends StatelessWidget {
       MaterialPageRoute<void>(
         builder: (_) => WriteFoodReviewScreen(
           placeId: placeId,
+          reviewerName: FoodStore.reviewerNameResolver?.call(),
           // TODO at merge: pass the logged-in user's name here (from Dur-e-Shahwar's auth).
         ),
       ),

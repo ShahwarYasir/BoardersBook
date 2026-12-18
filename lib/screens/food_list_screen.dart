@@ -8,6 +8,7 @@ import '../theme/app_colors.dart';
 import '../widgets/app_text_field.dart';
 import '../widgets/food_card.dart';
 import 'food_detail_screen.dart';
+import 'map_screen.dart';
 
 class FoodListScreen extends StatefulWidget {
   const FoodListScreen({super.key});
@@ -96,7 +97,7 @@ class _FoodListScreenState extends State<FoodListScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Row(
+                    Row(
                       children: [
                         Icon(
                           LucideIcons.mapPin,
@@ -104,12 +105,41 @@ class _FoodListScreenState extends State<FoodListScreen> {
                           color: AppColors.teal,
                         ),
                         SizedBox(width: 4),
-                        Text(
-                          'COMSATS, Islamabad',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                            color: AppColors.textSub,
+                        const Expanded(
+                          child: Text(
+                            'COMSATS, Islamabad',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.textSub,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Semantics(
+                          key: const ValueKey('food-open-map'),
+                          button: true,
+                          label: 'Open map',
+                          child: Material(
+                            color: AppColors.white,
+                            shape: const CircleBorder(),
+                            child: InkWell(
+                              customBorder: const CircleBorder(),
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const MapScreen(),
+                                ),
+                              ),
+                              child: const SizedBox(
+                                width: 44,
+                                height: 44,
+                                child: Icon(
+                                  LucideIcons.map,
+                                  size: 20,
+                                  color: AppColors.navy,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ],
