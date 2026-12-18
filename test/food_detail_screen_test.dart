@@ -121,7 +121,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(WriteFoodReviewScreen), findsOneWidget);
-    expect(find.text('Zest Pizza & Burger'), findsOneWidget);
+    expect(find.text('Reviewing Zest Pizza & Burger'), findsOneWidget);
   });
 
   testWidgets('detail layout fits 390 and 320 pixel phone widths', (

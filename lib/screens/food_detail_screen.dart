@@ -22,12 +22,16 @@ class FoodDetailScreen extends StatelessWidget {
 
   const FoodDetailScreen({super.key, required this.placeId});
 
-  void _openReview(BuildContext context) {
+  Future<void> _openReview(BuildContext context) async {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => WriteFoodReviewScreen(placeId: placeId),
+        builder: (_) => WriteFoodReviewScreen(
+          placeId: placeId,
+          // TODO at merge: pass the logged-in user's name here (from Dur-e-Shahwar's auth).
+        ),
       ),
     );
+    return;
   }
 
   Widget _backButton(BuildContext context) {
