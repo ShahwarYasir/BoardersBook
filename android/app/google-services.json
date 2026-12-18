@@ -1,0 +1,46 @@
+{
+  "project_info": {
+    "project_number": "400021907082",
+    "project_id": "boardersbook",
+    "storage_bucket": "boardersbook.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:400021907082:android:72e1affdee8f0bf00aaf73",
+        "android_client_info": {
+          "package_name": "com.boardersbook.boardersbook"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "400021907082-b619g2meu6458r9bqs5ao3fvtph59gpq.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCtWXHe2oU9gZ-2YHBzNFsWPmqrdXqlfiQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "400021907082-b619g2meu6458r9bqs5ao3fvtph59gpq.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "400021907082-d6959i3freblmd9qjec8v6vg52e7ns24.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.boardersbook.boardersbook"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
