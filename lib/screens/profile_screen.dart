@@ -162,7 +162,8 @@ class ProfileScreen extends StatelessWidget {
 
   Widget _savedHostels(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([FavoritesStore.instance, ReviewStore.instance]),
+      listenable:
+          Listenable.merge([FavoritesStore.instance, ReviewStore.instance]),
       builder: (context, _) {
         final hostels = FavoritesStore.instance.ids
             .map((id) => ReviewStore.instance.hostelById(id))
@@ -177,30 +178,42 @@ class ProfileScreen extends StatelessWidget {
         return Column(
           children: [
             for (final h in hostels)
-              Container(
-                margin: const EdgeInsets.only(bottom: 8),
-                decoration: BoxDecoration(
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                // Material (not DecoratedBox) so the ListTile can paint its
+                // ink splash and background correctly.
+                child: Material(
                   color: AppColors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: ListTile(
-                  title: Text(
-                    h.name,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.text,
+                  clipBehavior: Clip.antiAlias,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    side: const BorderSide(color: AppColors.border),
+                  ),
+                  child: ListTile(
+                    title: Text(
+                      h.name,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.text,
+                      ),
                     ),
-                  ),
-                  subtitle: Text(
-                    h.locationLabel,
-                    style: const TextStyle(fontSize: 12, color: AppColors.textSub),
-                  ),
-                  trailing: const Icon(Icons.favorite, color: AppColors.error, size: 20),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => HostelDetailScreen(hostelId: h.id),
+                    subtitle: Text(
+                      h.locationLabel,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSub,
+                      ),
+                    ),
+                    trailing: const Icon(
+                      Icons.favorite,
+                      color: AppColors.error,
+                      size: 20,
+                    ),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => HostelDetailScreen(hostelId: h.id),
+                      ),
                     ),
                   ),
                 ),
