@@ -24,10 +24,12 @@ FoodReviewItem review({
 
 void main() {
   group('FoodStore', () {
+    setUp(() => FoodStore.instance.resetForTesting());
+
     test('addReview calculates overall average and category breakdown', () {
       final store = FoodStore.instance;
       store.addReview(
-        'cedar_tawa',
+        'zest_pizza_burger',
         review(
           reviewerName: 'Amina',
           overall: 4.3,
@@ -37,7 +39,7 @@ void main() {
         ),
       );
       store.addReview(
-        'cedar_tawa',
+        'zest_pizza_burger',
         review(
           reviewerName: 'Bilal',
           overall: 3.7,
@@ -47,7 +49,7 @@ void main() {
         ),
       );
 
-      final place = store.placeById('cedar_tawa')!;
+      final place = store.placeById('zest_pizza_burger')!;
       expect(place.ratingAverage, 4.0);
       expect(place.reviewCount, 2);
       expect(place.ratingBreakdown.map((item) => item.label).toList(), [
@@ -70,7 +72,7 @@ void main() {
     test('newest review is first', () {
       final store = FoodStore.instance;
       store.addReview(
-        'orbit_bun',
+        'crusteez',
         review(
           reviewerName: 'Amina',
           overall: 4,
@@ -80,7 +82,7 @@ void main() {
         ),
       );
       store.addReview(
-        'orbit_bun',
+        'crusteez',
         review(
           reviewerName: 'Bilal',
           overall: 5,
@@ -91,7 +93,7 @@ void main() {
       );
 
       expect(
-        store.placeById('orbit_bun')!.reviews.map((item) => item.reviewerName),
+        store.placeById('crusteez')!.reviews.map((item) => item.reviewerName),
         ['Bilal', 'Amina'],
       );
     });
@@ -120,22 +122,22 @@ void main() {
           category: FoodCategory.cafe,
           description: '',
           area: '',
-          latitude: 0,
-          longitude: 0,
-          priceLevel: PriceLevel.budget,
+          latitude: null,
+          longitude: null,
         ).startingPrice,
         isNull,
       );
-      expect(mockFoodPlaces.first.startingPrice, 35);
+      expect(mockFoodPlaces.first.startingPrice, isNull);
     });
 
-    test('mock places have unique ids and non-empty menus', () {
-      expect(mockFoodPlaces, hasLength(7));
+    test('places have unique ids and menus remain empty when unknown', () {
+      expect(mockFoodPlaces, hasLength(8));
       expect(
         mockFoodPlaces.map((place) => place.id).toSet(),
         hasLength(mockFoodPlaces.length),
       );
-      expect(mockFoodPlaces.every((place) => place.menu.isNotEmpty), isTrue);
+      expect(mockFoodPlaces.every((place) => place.menu.isEmpty), isTrue);
+      expect(mockFoodPlaces.every((place) => place.priceLevel == null), isTrue);
       expect(
         mockFoodPlaces.every(
           (place) =>
@@ -144,6 +146,28 @@ void main() {
               place.reviews.isEmpty,
         ),
         isTrue,
+      );
+    });
+
+    test('hasLocation is true only when both coordinates are supplied', () {
+      expect(
+        mockFoodPlaces
+            .where((place) => place.hasLocation)
+            .map((place) => place.id),
+        ['zest_pizza_burger'],
+      );
+      expect(mockFoodPlaces.first.hasLocation, isTrue);
+      expect(mockFoodPlaces[1].hasLocation, isFalse);
+      expect(
+        const FoodPlace(
+          id: 'partial_location',
+          name: 'Place',
+          category: FoodCategory.cafe,
+          description: '',
+          area: '',
+          latitude: 1,
+        ).hasLocation,
+        isFalse,
       );
     });
   });

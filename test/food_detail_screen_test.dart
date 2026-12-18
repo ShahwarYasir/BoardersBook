@@ -6,11 +6,11 @@ import 'package:boardersbook/models/food_place.dart';
 import 'package:boardersbook/screens/food_detail_screen.dart';
 import 'package:boardersbook/screens/write_food_review_screen.dart';
 import 'package:boardersbook/theme/app_theme.dart';
-import 'package:boardersbook/widgets/empty_reviews_card.dart';
+import 'package:boardersbook/widgets/food_empty_reviews_card.dart';
 import 'package:boardersbook/widgets/food_review_card.dart';
 import 'package:boardersbook/widgets/rating_stars.dart';
 
-Widget createFoodDetailApp({String placeId = 'cedar_tawa'}) {
+Widget createFoodDetailApp({String placeId = 'zest_pizza_burger'}) {
   return MaterialApp(
     theme: AppTheme.lightTheme,
     home: FoodDetailScreen(placeId: placeId),
@@ -27,25 +27,38 @@ void main() {
     FoodStore.instance.resetForTesting();
   });
 
-  testWidgets('menu items, notes, and prices render', (tester) async {
+  testWidgets('place without a menu shows the empty-menu message', (
+    tester,
+  ) async {
     setPhoneSize(tester);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(createFoodDetailApp());
-    final menuItem = find.text('Chicken karahi');
     await tester.scrollUntilVisible(
-      menuItem,
+      find.text('Menu not added yet'),
       250,
       scrollable: find.byType(Scrollable).first,
     );
 
-    expect(menuItem, findsOneWidget);
-    expect(find.text('Half'), findsOneWidget);
-    expect(find.text('Rs 1,250'), findsOneWidget);
+    expect(find.text('Menu not added yet'), findsOneWidget);
   });
 
-  testWidgets('no-review state shows EmptyReviewsCard without a rating', (
+  testWidgets('place with no location or price details still renders', (
+    tester,
+  ) async {
+    setPhoneSize(tester);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(createFoodDetailApp(placeId: 'crusteez'));
+
+    expect(find.text('Crusteez'), findsOneWidget);
+    expect(find.text('Hours not listed'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('no-review state shows food empty card without a rating', (
     tester,
   ) async {
     setPhoneSize(tester);
@@ -54,7 +67,7 @@ void main() {
 
     await tester.pumpWidget(createFoodDetailApp());
 
-    expect(find.byType(EmptyReviewsCard), findsOneWidget);
+    expect(find.byType(FoodEmptyReviewsCard), findsOneWidget);
     expect(find.byType(RatingStars), findsNothing);
     expect(find.text('Ratings'), findsNothing);
   });
@@ -68,7 +81,7 @@ void main() {
 
     await tester.pumpWidget(createFoodDetailApp());
     FoodStore.instance.addReview(
-      'cedar_tawa',
+      'zest_pizza_burger',
       const FoodReviewItem(
         reviewerName: 'Amina',
         initials: 'A',
@@ -108,7 +121,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(WriteFoodReviewScreen), findsOneWidget);
-    expect(find.text('Cedar Tawa Kitchen'), findsOneWidget);
+    expect(find.text('Zest Pizza & Burger'), findsOneWidget);
   });
 
   testWidgets('detail layout fits 390 and 320 pixel phone widths', (

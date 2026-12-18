@@ -25,7 +25,7 @@ void main() {
     FoodStore.instance;
   });
 
-  testWidgets('shows all seven food places in the list', (tester) async {
+  testWidgets('shows all eight food places in the list', (tester) async {
     setPhoneSize(tester);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -51,8 +51,8 @@ void main() {
     await tester.enterText(find.byType(TextField), 'bakery');
     await tester.pumpAndSettle();
 
-    expect(find.text('Moss Oven Bakery'), findsOneWidget);
-    expect(find.text('Cedar Tawa Kitchen'), findsNothing);
+    expect(find.text('Crusteez'), findsOneWidget);
+    expect(find.text('Zest Pizza & Burger'), findsNothing);
   });
 
   testWidgets('category chip filters places', (tester) async {
@@ -67,11 +67,11 @@ void main() {
     await tester.tap(bakeryChip);
     await tester.pumpAndSettle();
 
-    expect(find.text('Moss Oven Bakery'), findsOneWidget);
-    expect(find.text('Cedar Tawa Kitchen'), findsNothing);
+    expect(find.text('Crusteez'), findsOneWidget);
+    expect(find.text('Zest Pizza & Burger'), findsNothing);
   });
 
-  testWidgets('Budget sorts the lowest starting price first', (tester) async {
+  testWidgets('Budget filter handles listings without prices', (tester) async {
     setPhoneSize(tester);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -84,9 +84,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.byKey(const ValueKey('food-card-cedar_tawa')).first,
-      findsOneWidget,
+      mockFoodPlaces.every((place) => place.startingPrice == null),
+      isTrue,
     );
+    expect(find.textContaining('From Rs'), findsNothing);
   });
 
   testWidgets('shows the no-results message', (tester) async {
@@ -109,11 +110,11 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(createFoodTestApp());
-    await tester.tap(find.byKey(const ValueKey('food-card-cedar_tawa')));
+    await tester.tap(find.byKey(const ValueKey('food-card-zest_pizza_burger')));
     await tester.pumpAndSettle();
 
     expect(find.byType(FoodDetailScreen), findsOneWidget);
-    expect(find.text('Cedar Tawa Kitchen'), findsOneWidget);
+    expect(find.text('Zest Pizza & Burger'), findsOneWidget);
   });
 
   testWidgets('layout fits 390 and 320 pixel phone widths', (tester) async {
