@@ -3,10 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:boardersbook/data/food_store.dart';
 import 'package:boardersbook/data/mock_food_places.dart';
+import 'package:boardersbook/models/food_place.dart';
 import 'package:boardersbook/screens/food_detail_screen.dart';
 import 'package:boardersbook/screens/food_list_screen.dart';
 import 'package:boardersbook/theme/app_theme.dart';
 import 'package:boardersbook/widgets/food_card.dart';
+
+void _emptyTap() {}
 
 Widget createFoodTestApp() {
   return MaterialApp(
@@ -107,9 +110,7 @@ void main() {
     expect(find.text('No food places found'), findsOneWidget);
   });
 
-  testWidgets('tapping a food card opens its detail placeholder', (
-    tester,
-  ) async {
+  testWidgets('tapping a food card opens its detail screen', (tester) async {
     setPhoneSize(tester);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -120,6 +121,137 @@ void main() {
 
     expect(find.byType(FoodDetailScreen), findsOneWidget);
     expect(find.text('Zest Pizza & Burger'), findsOneWidget);
+  });
+
+  testWidgets('sample food card price is labeled as sample', (tester) async {
+    setPhoneSize(tester);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const Scaffold(
+          body: FoodCard(
+            place: FoodPlace(
+              id: 'sample_price',
+              name: 'Sample price place',
+              category: FoodCategory.fastFood,
+              description: '',
+              area: 'Park Road',
+              isSampleData: true,
+              menu: [FoodMenuItem(name: 'Item', price: 321)],
+            ),
+            onTap: _emptyTap,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('From Rs 321 (sample)'), findsOneWidget);
+  });
+
+  testWidgets('non-sample food card price has no sample label', (tester) async {
+    setPhoneSize(tester);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const Scaffold(
+          body: FoodCard(
+            place: FoodPlace(
+              id: 'verified_price',
+              name: 'Verified price place',
+              category: FoodCategory.fastFood,
+              description: '',
+              area: 'Park Road',
+              menu: [FoodMenuItem(name: 'Item', price: 321)],
+            ),
+            onTap: _emptyTap,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('From Rs 321'), findsOneWidget);
+    expect(find.textContaining('(sample)'), findsNothing);
+  });
+
+  testWidgets('sample Fast food categories stay visible in the filter', (
+    tester,
+  ) async {
+    setPhoneSize(tester);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(createFoodTestApp());
+    final fastFoodChip = find.text('Fast food').first;
+    await tester.tap(fastFoodChip);
+    await tester.pumpAndSettle();
+    final list = find.byType(Scrollable).last;
+
+    for (final id in ['beefry', 'gb_trios']) {
+      final card = find.byKey(ValueKey('food-card-$id'));
+      await tester.scrollUntilVisible(card, 220, scrollable: list);
+      expect(
+        find.descendant(of: card, matching: find.text('Fast food (sample)')),
+        findsOneWidget,
+      );
+    }
+  });
+
+  testWidgets('Fast food sample categories are labeled in food details', (
+    tester,
+  ) async {
+    setPhoneSize(tester);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    for (final id in ['beefry', 'gb_trios']) {
+      await tester.pumpWidget(
+        MaterialApp(
+          key: ValueKey(id),
+          theme: AppTheme.lightTheme,
+          home: FoodDetailScreen(placeId: id),
+        ),
+      );
+      expect(find.text('Fast food (sample)'), findsOneWidget);
+    }
+    await tester.pumpWidget(createFoodTestApp());
+    final crusteezCard = find.byKey(const ValueKey('food-card-crusteez'));
+    await tester.scrollUntilVisible(
+      crusteezCard,
+      220,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(crusteezCard);
+    await tester.pumpAndSettle();
+    expect(find.text('Bakery'), findsOneWidget);
+    expect(find.text('Bakery (sample)'), findsNothing);
+  });
+
+  testWidgets('FoodCard accessibility label marks sample category and price', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: FoodCard(
+            place: mockFoodPlaces.firstWhere((place) => place.id == 'beefry'),
+            onTap: _emptyTap,
+          ),
+        ),
+      ),
+    );
+
+    expect(
+      find.bySemanticsLabel(
+        RegExp(r'Fast food \(sample\).*From Rs 100 \(sample\)'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('layout fits 390 and 320 pixel phone widths', (tester) async {

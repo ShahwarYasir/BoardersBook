@@ -198,6 +198,24 @@ void main() {
       final zest = mockFoodPlaces.first;
       expect(zest.copyWith().isSampleData, isTrue);
       expect(zest.copyWith(isSampleData: false).isSampleData, isFalse);
+
+      final beefry = mockFoodPlaces.firstWhere((place) => place.id == 'beefry');
+      final gbTrios = mockFoodPlaces.firstWhere(
+        (place) => place.id == 'gb_trios',
+      );
+      expect(beefry.categoryIsSample, isTrue);
+      expect(gbTrios.categoryIsSample, isTrue);
+      expect(
+        mockFoodPlaces
+            .where((place) => place.categoryIsSample)
+            .map((place) => place.id),
+        ['beefry', 'gb_trios'],
+      );
+      expect(beefry.copyWith().categoryIsSample, isTrue);
+      expect(
+        beefry.copyWith(categoryIsSample: false).categoryIsSample,
+        isFalse,
+      );
     });
 
     test('sample food and hostel coordinates stay near Hostel City', () {
