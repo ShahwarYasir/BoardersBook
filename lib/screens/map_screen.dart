@@ -209,6 +209,14 @@ class _MapScreenState extends State<MapScreen> {
   Widget build(BuildContext context) {
     final places = _pinnedPlaces;
     final total = _allPlaces.length;
+    final hasSamplePins = places.any(
+      (place) =>
+          (place.hostel != null && kHostelLocationsAreSamples) ||
+          (place.food?.isSampleData == true &&
+              place.food?.hasLocation == true &&
+              // Zest's coordinates are real even though its menu is sample.
+              place.food?.id != 'zest_pizza_burger'),
+    );
     final coords = places
         .map((p) => LatLng(p.latitude!, p.longitude!))
         .toList();
@@ -326,7 +334,8 @@ class _MapScreenState extends State<MapScreen> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      'Showing ${places.length} of $total places with a pinned location.',
+                      'Showing ${places.length} of $total places with a pinned location.'
+                      '${hasSamplePins ? ' Some pins are approximate sample locations.' : ''}',
                       style: const TextStyle(
                         fontSize: 12,
                         color: AppColors.text,

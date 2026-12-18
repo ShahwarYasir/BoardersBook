@@ -81,6 +81,7 @@ class FoodPlace {
   final PriceLevel? priceLevel;
   final String? openingHours;
   final List<FoodMenuItem> menu;
+  final bool isSampleData;
   final double? ratingAverage;
   final int reviewCount;
   final List<FoodReviewItem> reviews;
@@ -97,6 +98,7 @@ class FoodPlace {
     this.priceLevel,
     this.openingHours,
     this.menu = const [],
+    this.isSampleData = false,
     this.ratingAverage,
     this.reviewCount = 0,
     this.reviews = const [],
@@ -114,6 +116,7 @@ class FoodPlace {
     PriceLevel? priceLevel,
     String? openingHours,
     List<FoodMenuItem>? menu,
+    bool? isSampleData,
     double? ratingAverage,
     int? reviewCount,
     List<FoodReviewItem>? reviews,
@@ -130,6 +133,7 @@ class FoodPlace {
       priceLevel: priceLevel ?? this.priceLevel,
       openingHours: openingHours ?? this.openingHours,
       menu: menu ?? this.menu,
+      isSampleData: isSampleData ?? this.isSampleData,
       ratingAverage: ratingAverage ?? this.ratingAverage,
       reviewCount: reviewCount ?? this.reviewCount,
       reviews: reviews ?? this.reviews,
