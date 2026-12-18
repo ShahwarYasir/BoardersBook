@@ -6,6 +6,7 @@ import 'package:boardersbook/data/mock_food_places.dart';
 import 'package:boardersbook/screens/food_detail_screen.dart';
 import 'package:boardersbook/screens/food_list_screen.dart';
 import 'package:boardersbook/theme/app_theme.dart';
+import 'package:boardersbook/widgets/food_card.dart';
 
 Widget createFoodTestApp() {
   return MaterialApp(
@@ -25,7 +26,7 @@ void main() {
     FoodStore.instance;
   });
 
-  testWidgets('shows all eight food places in the list', (tester) async {
+  testWidgets('shows all ten food places in the list', (tester) async {
     setPhoneSize(tester);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -83,11 +84,15 @@ void main() {
     await tester.tap(budgetChip);
     await tester.pumpAndSettle();
 
+    final firstFoodCard = tester.widget<FoodCard>(find.byType(FoodCard).first);
+    expect(firstFoodCard.place.startingPrice, 100);
     expect(
-      mockFoodPlaces.every((place) => place.startingPrice == null),
-      isTrue,
+      mockFoodPlaces
+          .where((place) => place.startingPrice == null)
+          .map((place) => place.id),
+      ['makhan_malai_restaurant', 'hujra_restaurant', 'the_smoke_cafe'],
     );
-    expect(find.textContaining('From Rs'), findsNothing);
+    expect(find.textContaining('From Rs 100'), findsWidgets);
   });
 
   testWidgets('shows the no-results message', (tester) async {

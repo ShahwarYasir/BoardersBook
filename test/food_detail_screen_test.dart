@@ -27,14 +27,14 @@ void main() {
     FoodStore.instance.resetForTesting();
   });
 
-  testWidgets('place without a menu shows the empty-menu message', (
-    tester,
-  ) async {
+  testWidgets('place without a menu shows no sample-menu note', (tester) async {
     setPhoneSize(tester);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(createFoodDetailApp());
+    await tester.pumpWidget(
+      createFoodDetailApp(placeId: 'makhan_malai_restaurant'),
+    );
     await tester.scrollUntilVisible(
       find.text('Menu not added yet'),
       250,
@@ -42,6 +42,22 @@ void main() {
     );
 
     expect(find.text('Menu not added yet'), findsOneWidget);
+    expect(find.text('Sample menu. Prices are not verified.'), findsNothing);
+  });
+
+  testWidgets('sample menu shows the unverified price note', (tester) async {
+    setPhoneSize(tester);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(createFoodDetailApp());
+    await tester.scrollUntilVisible(
+      find.text('Sample menu. Prices are not verified.'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+
+    expect(find.text('Sample menu. Prices are not verified.'), findsOneWidget);
   });
 
   testWidgets('place with no location or price details still renders', (

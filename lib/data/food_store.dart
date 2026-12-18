@@ -6,6 +6,7 @@ import 'mock_food_places.dart';
 
 class FoodStore extends ChangeNotifier {
   static final FoodStore instance = FoodStore._();
+  static String? Function()? reviewerNameResolver;
 
   FoodStore._() {
     _places = List<FoodPlace>.from(mockFoodPlaces);
@@ -19,6 +20,7 @@ class FoodStore extends ChangeNotifier {
 
   @visibleForTesting
   void resetForTesting() {
+    reviewerNameResolver = null;
     _places = List<FoodPlace>.from(mockFoodPlaces);
     notifyListeners();
   }
