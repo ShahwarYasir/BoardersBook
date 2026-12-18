@@ -127,7 +127,7 @@ void main() {
     expect(find.text('This place is not available'), findsOneWidget);
   });
 
-  testWidgets('Write a review opens the Phase 4 placeholder', (tester) async {
+  testWidgets('Write a review opens the food review form', (tester) async {
     setPhoneSize(tester);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);

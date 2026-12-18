@@ -90,6 +90,8 @@ final List<FoodPlace> mockFoodPlaces = [
     id: 'beefry',
     name: 'Beefry',
     category: FoodCategory.fastFood,
+    // Category is a placeholder until verified.
+    categoryIsSample: true,
     description: '',
     area: 'Hostel City, Park Road',
     latitude: 33.65810,
@@ -106,6 +108,8 @@ final List<FoodPlace> mockFoodPlaces = [
     id: 'gb_trios',
     name: 'GB Trios',
     category: FoodCategory.fastFood,
+    // Category is a placeholder until verified.
+    categoryIsSample: true,
     description: '',
     area: 'Hostel City, Park Road',
     latitude: 33.65750,

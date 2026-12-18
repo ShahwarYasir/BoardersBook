@@ -28,7 +28,6 @@ class FoodDetailScreen extends StatelessWidget {
         builder: (_) => WriteFoodReviewScreen(
           placeId: placeId,
           reviewerName: FoodStore.reviewerNameResolver?.call(),
-          // TODO at merge: pass the logged-in user's name here (from Dur-e-Shahwar's auth).
         ),
       ),
     );
@@ -175,7 +174,7 @@ class FoodDetailScreen extends StatelessWidget {
               runSpacing: 8,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                TagChip(label: place.category.label),
+                TagChip(label: place.displayCategoryLabel),
                 if (place.priceLevel != null)
                   TagChip(label: place.priceLevel!.label),
                 Row(
