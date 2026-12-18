@@ -114,7 +114,7 @@ void main() {
 
     test('startingPrice is the lowest menu price or null', () {
       expect(
-        FoodPlace(
+        const FoodPlace(
           id: 'empty',
           name: 'Empty menu',
           category: FoodCategory.cafe,

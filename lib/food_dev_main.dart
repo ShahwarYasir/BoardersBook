@@ -1,4 +1,5 @@
 // Dev-only preview; this is not part of the app.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import 'screens/food_list_screen.dart';
