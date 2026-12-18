@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../data/favorites_store.dart';
+import '../services/auth_service.dart';
+import 'login_screen.dart';
 import '../models/hostel.dart';
 import '../models/hostel_photo.dart';
 import '../repositories/hostel_photo_repository.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
+import '../utils/share_helper.dart';
 import '../widgets/empty_reviews_card.dart';
 import '../widgets/facility_chip.dart';
 import '../widgets/hostel_image.dart';
@@ -67,6 +70,40 @@ class _HostelDetailScreenState extends State<HostelDetailScreen> {
     setState(() {
       _allPhotos = photos;
     });
+  }
+
+  Future<void> _openWriteReview(Hostel hostel) async {
+    if (AuthService.instance.isLoggedIn) {
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => WriteReviewScreen(hostel: hostel)),
+      );
+      return;
+    }
+    final goLogin = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Log in to review'),
+        content: const Text(
+          'Only logged-in boarders can write reviews. It keeps reviews honest.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Not now'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Log in'),
+          ),
+        ],
+      ),
+    );
+    if (goLogin == true && mounted) {
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+        (route) => false,
+      );
+    }
   }
 
   void _showStubSnackBar(String message) {
@@ -543,7 +580,7 @@ class _HostelDetailScreenState extends State<HostelDetailScreen> {
                           if (hostel.reviewCount == 0)
                             EmptyReviewsCard(
                               onWriteReview: () =>
-                                  Navigator.of(context).push(MaterialPageRoute(builder: (_) => WriteReviewScreen(hostel: hostel))),
+                                  _openWriteReview(hostel),
                             )
                           else ...[
                             Container(
@@ -713,7 +750,13 @@ class _HostelDetailScreenState extends State<HostelDetailScreen> {
                         shape: const CircleBorder(),
                         child: InkWell(
                           customBorder: const CircleBorder(),
-                          onTap: () => _showStubSnackBar('Share tapped'),
+                          onTap: () async {
+                            final h =
+                                ReviewStore.instance.hostelById(widget.hostelId);
+                            if (h == null) return;
+                            final msg = await shareHostel(h);
+                            if (msg != null && mounted) _showStubSnackBar(msg);
+                          },
                           child: const SizedBox(
                             width: 44,
                             height: 44,
@@ -800,7 +843,7 @@ class _HostelDetailScreenState extends State<HostelDetailScreen> {
                     width: 160,
                     height: 48,
                     radius: 16,
-                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => WriteReviewScreen(hostel: hostel))),
+                    onPressed: () => _openWriteReview(hostel),
                   ),
                 ],
               ),

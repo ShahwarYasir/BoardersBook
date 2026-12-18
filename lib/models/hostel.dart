@@ -105,6 +105,8 @@ class Hostel {
   final String? landmark;
   final int? floor;
   final String? description;
+  final double? latitude;
+  final double? longitude;
   final List<RoomOption> rooms;
   final List<String> amenities;
   final double? ratingAverage;
@@ -120,6 +122,8 @@ class Hostel {
     this.landmark,
     this.floor,
     this.description,
+    this.latitude,
+    this.longitude,
     this.rooms = const [],
     this.amenities = const [],
     this.ratingAverage,
@@ -136,6 +140,8 @@ class Hostel {
     String? landmark,
     int? floor,
     String? description,
+    double? latitude,
+    double? longitude,
     List<RoomOption>? rooms,
     List<String>? amenities,
     double? ratingAverage,
@@ -151,6 +157,8 @@ class Hostel {
       landmark: landmark ?? this.landmark,
       floor: floor ?? this.floor,
       description: description ?? this.description,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
       rooms: rooms ?? this.rooms,
       amenities: amenities ?? this.amenities,
       ratingAverage: ratingAverage ?? this.ratingAverage,

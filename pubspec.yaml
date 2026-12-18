@@ -40,6 +40,7 @@ dependencies:
   cloud_firestore: ^7.3.0
   flutter_map: ^8.4.0
   latlong2: ^0.10.1
+  share_plus: ^13.3.1
 
 dev_dependencies:
   flutter_test:
@@ -75,6 +76,11 @@ flutter:
     - assets/hostels/bread_and_bed/
     - assets/hostels/palmetto_heights/
     - assets/hostels/white_palace/
+    - assets/hostels/khushal_one_boys_hostel/
+    - assets/hostels/musarat_girls_hostel/
+    - assets/hostels/nafees_boys_hostel/
+    - assets/hostels/royal_girls_hostel/
+    - assets/hostels/shani_boys_hostel/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

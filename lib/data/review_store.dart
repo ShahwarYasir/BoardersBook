@@ -47,7 +47,17 @@ class ReviewStore extends ChangeNotifier {
           .orderBy('createdAt', descending: true)
           .snapshots()
           .listen((snap) {
-        _remote[id] = snap.docs.map((d) => _fromDoc(d.data())).toList();
+        // Newest first. If a user somehow has several reviews for this
+        // hostel (older test data), only their newest one is shown.
+        final seen = <String>{};
+        final items = <ReviewItem>[];
+        for (final d in snap.docs) {
+          final data = d.data();
+          final uid = data['uid'];
+          if (uid is String && !seen.add(uid)) continue;
+          items.add(_fromDoc(data));
+        }
+        _remote[id] = items;
         _rebuild(id);
       }, onError: (e) => debugPrint('Review listener error ($id): $e'));
       _subs.add(sub);
@@ -79,13 +89,31 @@ class ReviewStore extends ChangeNotifier {
     return '${t.day}/${t.month}/${t.year}';
   }
 
-  /// Saves the review to Firestore. The listener updates the UI.
+  /// Saves the review to Firestore. Each user has one review per hostel
+  /// (the document id is their uid), so reviewing again updates it.
+  /// The snapshot listener updates the UI.
   Future<void> addReview(String hostelId, ReviewItem review) async {
     final user = AuthService.instance.currentUser;
-    await _db.collection('hostels').doc(hostelId).collection('reviews').add({
+    if (user == null) {
+      throw 'Please log in to write a review.';
+    }
+    final col =
+        _db.collection('hostels').doc(hostelId).collection('reviews');
+
+    // Clean up older reviews by this user that were saved with random ids.
+    try {
+      final older = await col.where('uid', isEqualTo: user.uid).get();
+      for (final d in older.docs) {
+        if (d.id != user.uid) await d.reference.delete();
+      }
+    } catch (e) {
+      debugPrint('Old review cleanup skipped: $e');
+    }
+
+    await col.doc(user.uid).set({
       'reviewerName': review.reviewerName,
       'initials': review.initials,
-      'uid': user?.uid,
+      'uid': user.uid,
       'overall': review.overall,
       'cleanliness': review.cleanliness,
       'food': review.food,

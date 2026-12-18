@@ -198,7 +198,9 @@ class _ViewerPageItemState extends State<_ViewerPageItem> {
         transformationController: _transformationController,
         minScale: 1.0,
         maxScale: 5.0,
-        child: Center(
+        // Tight constraints so small photos scale up to fill the screen width
+        // instead of showing at their tiny natural size.
+        child: SizedBox.expand(
           child: HostelImage(
             path: widget.photo.path,
             fit: BoxFit.contain,

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
+import '../services/auth_service.dart';
+import 'hostel_list_screen.dart';
 import 'login_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -30,11 +32,21 @@ class _SplashScreenState extends State<SplashScreen>
 
     _controller.addStatusListener((status) {
       if (status == AnimationStatus.completed && mounted) {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const LoginScreen()),
-        );
+        _goNext();
       }
     });
+  }
+
+  /// Skips Login when a saved session exists (the user stays logged in).
+  Future<void> _goNext() async {
+    final user = await AuthService.instance.authChanges.first;
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) =>
+            user != null ? const HostelListScreen() : const LoginScreen(),
+      ),
+    );
   }
 
   @override

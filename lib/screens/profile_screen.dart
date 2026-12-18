@@ -147,7 +147,7 @@ class ProfileScreen extends StatelessWidget {
             _infoTile(
               LucideIcons.user,
               'Guest mode',
-              'Reviews you write will show as "Anonymous boarder".',
+              'Log in to write reviews and save your favorite hostels.',
             ),
             const SizedBox(height: 24),
             PrimaryButton(

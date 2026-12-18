@@ -7,6 +7,7 @@ import '../models/hostel.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_text_field.dart';
 import '../widgets/bottom_nav_bar.dart';
+import '../widgets/filters_sheet.dart';
 import '../widgets/hostel_card.dart';
 import 'compare_hostels_screen.dart';
 import 'hostel_detail_screen.dart';
@@ -23,6 +24,7 @@ class _HostelListScreenState extends State<HostelListScreen> {
   int _currentTabIndex = 0;
   String _selectedCategory = 'All';
   String _searchQuery = '';
+  HostelFilters _filters = const HostelFilters();
   final TextEditingController _searchController = TextEditingController();
 
   final List<String> _categories = const [
@@ -61,6 +63,8 @@ class _HostelListScreenState extends State<HostelListScreen> {
         return matchesName || matchesStreet || matchesLandmark;
       }).toList();
     }
+
+    list = _filters.apply(list);
 
     switch (_selectedCategory) {
       case 'Boys':
@@ -238,13 +242,44 @@ class _HostelListScreenState extends State<HostelListScreen> {
                         borderRadius: BorderRadius.circular(14),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(14),
-                          onTap: () => _showStubSnackBar('Filters tapped'),
-                          child: const Center(
-                            child: Icon(
-                              LucideIcons.slidersHorizontal,
-                              size: 22,
-                              color: AppColors.white,
-                            ),
+                          onTap: () async {
+                            final all = ReviewStore.instance.hostels;
+                            final amenities = <String>{
+                              for (final h in all) ...h.amenities,
+                            }.toList()
+                              ..sort();
+                            final result = await showFiltersSheet(
+                              context,
+                              current: _filters,
+                              amenities: amenities,
+                            );
+                            if (result != null && mounted) {
+                              setState(() => _filters = result);
+                            }
+                          },
+                          child: Stack(
+                            children: [
+                              const Center(
+                                child: Icon(
+                                  LucideIcons.slidersHorizontal,
+                                  size: 22,
+                                  color: AppColors.white,
+                                ),
+                              ),
+                              if (_filters.isActive)
+                                Positioned(
+                                  top: 10,
+                                  right: 10,
+                                  child: Container(
+                                    width: 10,
+                                    height: 10,
+                                    decoration: const BoxDecoration(
+                                      color: AppColors.marigold,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                       ),
@@ -319,13 +354,46 @@ class _HostelListScreenState extends State<HostelListScreen> {
         // List
         Expanded(
           child: hostels.isEmpty
-              ? const Center(
-                  child: Text(
-                    'No hostels found',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.textSub,
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 32),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.search_off,
+                          size: 48,
+                          color: AppColors.teal,
+                        ),
+                        const SizedBox(height: 12),
+                        const Text(
+                          'No hostels match',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.text,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Try changing your search or filters.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: AppColors.textSub,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        TextButton(
+                          onPressed: () => setState(() {
+                            _filters = const HostelFilters();
+                            _selectedCategory = 'All';
+                            _searchQuery = '';
+                            _searchController.clear();
+                          }),
+                          child: const Text('Clear search and filters'),
+                        ),
+                      ],
                     ),
                   ),
                 )
