@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:boardersbook/data/food_store.dart';
 import 'package:boardersbook/data/map_locations.dart';
+import 'package:boardersbook/data/mock_food_places.dart';
 import 'package:boardersbook/models/food_place.dart';
 import 'package:boardersbook/models/hostel.dart';
 import 'package:boardersbook/screens/food_detail_screen.dart';
@@ -81,7 +82,10 @@ void main() {
       ),
     );
     expect(
-      find.text('Showing 2 of 2 places with a pinned location.'),
+      find.text(
+        'Showing 2 of 2 places with a pinned location. '
+        'Some pins are approximate sample locations.',
+      ),
       findsOneWidget,
     );
     expect(find.bySemanticsLabel('Test Hostel, Hostel'), findsOneWidget);
@@ -157,19 +161,60 @@ void main() {
     }
   });
 
-  test('all hostel coordinate entries are deliberately unset', () {
-    expect(
-      hostelMapLocations.keys,
-      containsAll([
-        'premium_hostels',
-        'bread_and_bed',
-        'palmetto_heights',
-        'white_palace',
-      ]),
+  testWidgets('sample hostel pins are labeled as approximate', (tester) async {
+    phoneSize(tester);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      mapApp(hostels: [testHostel.copyWith(id: 'premium_hostels')]),
     );
+
     expect(
-      hostelMapLocations.values.every((location) => !location.hasLocation),
-      isTrue,
+      find.text(
+        'Showing 1 of 1 places with a pinned location. '
+        'Some pins are approximate sample locations.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('verified Zest location alone is not labeled as a sample pin', (
+    tester,
+  ) async {
+    phoneSize(tester);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      mapApp(foodPlaces: [FoodStore.instance.places.first]),
+    );
+
+    expect(
+      find.text('Showing 1 of 1 places with a pinned location.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('sample food pins are labeled as approximate', (tester) async {
+    phoneSize(tester);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      mapApp(
+        foodPlaces: [
+          mockFoodPlaces.firstWhere((place) => place.id == 'beefry'),
+        ],
+      ),
+    );
+
+    expect(
+      find.text(
+        'Showing 1 of 1 places with a pinned location. '
+        'Some pins are approximate sample locations.',
+      ),
+      findsOneWidget,
     );
   });
 }

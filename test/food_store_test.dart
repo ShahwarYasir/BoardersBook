@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:boardersbook/data/food_store.dart';
+import 'package:boardersbook/data/map_locations.dart';
 import 'package:boardersbook/data/mock_food_places.dart';
 import 'package:boardersbook/models/food_place.dart';
 
@@ -127,17 +128,26 @@ void main() {
         ).startingPrice,
         isNull,
       );
-      expect(mockFoodPlaces.first.startingPrice, isNull);
+      expect(mockFoodPlaces.first.startingPrice, 100);
     });
 
-    test('places have unique ids and menus remain empty when unknown', () {
-      expect(mockFoodPlaces, hasLength(8));
+    test('places have unique ids and only sample menus are populated', () {
+      expect(mockFoodPlaces, hasLength(10));
       expect(
         mockFoodPlaces.map((place) => place.id).toSet(),
         hasLength(mockFoodPlaces.length),
       );
-      expect(mockFoodPlaces.every((place) => place.menu.isEmpty), isTrue);
+      expect(
+        mockFoodPlaces.where((place) => place.menu.isEmpty).map((p) => p.id),
+        ['makhan_malai_restaurant', 'hujra_restaurant', 'the_smoke_cafe'],
+      );
       expect(mockFoodPlaces.every((place) => place.priceLevel == null), isTrue);
+      expect(
+        mockFoodPlaces
+            .where((place) => place.menu.isNotEmpty)
+            .every((place) => place.isSampleData),
+        isTrue,
+      );
       expect(
         mockFoodPlaces.every(
           (place) =>
@@ -154,10 +164,23 @@ void main() {
         mockFoodPlaces
             .where((place) => place.hasLocation)
             .map((place) => place.id),
-        ['zest_pizza_burger'],
+        [
+          'zest_pizza_burger',
+          'crusteez',
+          'chaaye_khana',
+          'simply_sufi_xprs',
+          'new_koshar',
+          'beefry',
+          'gb_trios',
+        ],
       );
       expect(mockFoodPlaces.first.hasLocation, isTrue);
-      expect(mockFoodPlaces[1].hasLocation, isFalse);
+      expect(
+        mockFoodPlaces
+            .firstWhere((place) => place.id == 'makhan_malai_restaurant')
+            .hasLocation,
+        isFalse,
+      );
       expect(
         const FoodPlace(
           id: 'partial_location',
@@ -168,6 +191,45 @@ void main() {
           latitude: 1,
         ).hasLocation,
         isFalse,
+      );
+    });
+
+    test('copyWith preserves and changes sample-data status', () {
+      final zest = mockFoodPlaces.first;
+      expect(zest.copyWith().isSampleData, isTrue);
+      expect(zest.copyWith(isSampleData: false).isSampleData, isFalse);
+    });
+
+    test('sample food and hostel coordinates stay near Hostel City', () {
+      const centerLatitude = 33.6578;
+      const centerLongitude = 73.1589;
+      expect(mockFoodPlaces.first.latitude, 33.657826);
+      expect(mockFoodPlaces.first.longitude, 73.158922);
+      expect(
+        hostelMapLocations.keys,
+        containsAll([
+          'premium_hostels',
+          'bread_and_bed',
+          'palmetto_heights',
+          'white_palace',
+        ]),
+      );
+      final sampleCoordinates = [
+        for (final place in mockFoodPlaces)
+          if (place.isSampleData && place.hasLocation)
+            (place.latitude!, place.longitude!),
+        for (final location in hostelMapLocations.values)
+          (location.latitude!, location.longitude!),
+      ];
+
+      expect(kHostelLocationsAreSamples, isTrue);
+      expect(
+        sampleCoordinates.every(
+          (point) =>
+              (point.$1 - centerLatitude).abs() <= 0.01 &&
+              (point.$2 - centerLongitude).abs() <= 0.01,
+        ),
+        isTrue,
       );
     });
   });
