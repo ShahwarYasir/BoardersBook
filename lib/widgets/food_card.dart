@@ -37,8 +37,14 @@ class FoodCard extends StatelessWidget {
     final ratingText = place.reviewCount > 0
         ? '${place.ratingAverage?.toStringAsFixed(1) ?? 'No rating'}, ${place.reviewCount} reviews'
         : 'No reviews yet';
-    return '${place.name}, ${place.category.label}, ${place.area}, '
-        '${place.priceLevel.label}, $priceText, $ratingText';
+    return [
+      place.name,
+      place.category.label,
+      place.area,
+      if (place.priceLevel != null) place.priceLevel!.label,
+      priceText,
+      ratingText,
+    ].join(', ');
   }
 
   @override
@@ -143,11 +149,18 @@ class FoodCard extends StatelessWidget {
                                   color: AppColors.textSub,
                                 ),
                                 const SizedBox(width: 4),
-                                Text(
-                                  place.area,
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    color: AppColors.textSub,
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 220,
+                                  ),
+                                  child: Text(
+                                    place.area,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: AppColors.textSub,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -155,34 +168,39 @@ class FoodCard extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                place.priceLevel.label,
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w500,
-                                  color: AppColors.textSub,
-                                ),
-                              ),
-                            ),
-                            if (startingPrice != null)
-                              Flexible(
-                                child: Text(
-                                  'From ${formatMoney(startingPrice)}',
-                                  textAlign: TextAlign.end,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.navy,
+                        if (place.priceLevel != null || startingPrice != null)
+                          Row(
+                            children: [
+                              if (place.priceLevel != null)
+                                Expanded(
+                                  child: Text(
+                                    place.priceLevel!.label,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w500,
+                                      color: AppColors.textSub,
+                                    ),
                                   ),
                                 ),
-                              ),
-                          ],
-                        ),
+                              if (place.priceLevel != null &&
+                                  startingPrice != null)
+                                const SizedBox(width: 8),
+                              if (startingPrice != null)
+                                Flexible(
+                                  child: Text(
+                                    'From ${formatMoney(startingPrice)}',
+                                    textAlign: TextAlign.end,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.navy,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
                       ],
                     ),
                   ),

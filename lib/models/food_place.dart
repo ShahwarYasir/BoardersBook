@@ -76,9 +76,9 @@ class FoodPlace {
   final FoodCategory category;
   final String description;
   final String area;
-  final double latitude;
-  final double longitude;
-  final PriceLevel priceLevel;
+  final double? latitude;
+  final double? longitude;
+  final PriceLevel? priceLevel;
   final String? openingHours;
   final List<FoodMenuItem> menu;
   final double? ratingAverage;
@@ -92,9 +92,9 @@ class FoodPlace {
     required this.category,
     required this.description,
     required this.area,
-    required this.latitude,
-    required this.longitude,
-    required this.priceLevel,
+    this.latitude,
+    this.longitude,
+    this.priceLevel,
     this.openingHours,
     this.menu = const [],
     this.ratingAverage,
@@ -145,4 +145,6 @@ class FoodPlace {
     }
     return lowest;
   }
+
+  bool get hasLocation => latitude != null && longitude != null;
 }

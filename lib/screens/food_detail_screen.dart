@@ -6,8 +6,8 @@ import '../data/food_store.dart';
 import '../models/food_place.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
-import '../widgets/empty_reviews_card.dart';
 import '../widgets/food_card.dart';
+import '../widgets/food_empty_reviews_card.dart';
 import '../widgets/food_menu_row.dart';
 import '../widgets/food_review_card.dart';
 import '../widgets/primary_button.dart';
@@ -171,7 +171,8 @@ class FoodDetailScreen extends StatelessWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 TagChip(label: place.category.label),
-                TagChip(label: place.priceLevel.label),
+                if (place.priceLevel != null)
+                  TagChip(label: place.priceLevel!.label),
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -181,11 +182,16 @@ class FoodDetailScreen extends StatelessWidget {
                       color: AppColors.textSub,
                     ),
                     const SizedBox(width: 4),
-                    Text(
-                      place.area,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: AppColors.textSub,
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 220),
+                      child: Text(
+                        place.area,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: AppColors.textSub,
+                        ),
                       ),
                     ),
                   ],
@@ -219,7 +225,7 @@ class FoodDetailScreen extends StatelessWidget {
             const SizedBox(height: 12),
             if (place.menu.isEmpty)
               const Text(
-                'Menu not listed',
+                'Menu not added yet',
                 style: TextStyle(fontSize: 14, color: AppColors.textSub),
               )
             else
@@ -231,7 +237,7 @@ class FoodDetailScreen extends StatelessWidget {
             const SectionTitle(title: 'Reviews'),
             const SizedBox(height: 12),
             if (place.reviews.isEmpty)
-              EmptyReviewsCard(onWriteReview: () => _openReview(context))
+              FoodEmptyReviewsCard(onWriteReview: () => _openReview(context))
             else
               for (int index = 0; index < place.reviews.length; index++) ...[
                 if (index > 0) const SizedBox(height: 10),
