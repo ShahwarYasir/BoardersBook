@@ -4,7 +4,10 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_text_field.dart';
 import '../widgets/primary_button.dart';
+import '../services/auth_service.dart';
+import 'forgot_password_screen.dart';
 import 'hostel_list_screen.dart';
+import 'signup_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -17,6 +20,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  bool _loading = false;
 
   @override
   void dispose() {
@@ -25,26 +29,31 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _handleLogin() {
+  Future<void> _handleLogin() async {
     final email = _emailController.text.trim();
     final password = _passwordController.text.trim();
 
     if (email.isEmpty || password.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter both email and password.'),
-          duration: Duration(seconds: 2),
-        ),
-      );
+      _showStubSnackBar('Please enter both email and password.');
       return;
     }
 
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const HostelListScreen()),
-    );
+    setState(() => _loading = true);
+    try {
+      await AuthService.instance.signIn(email: email, password: password);
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const HostelListScreen()),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+      _showStubSnackBar(e.toString());
+    }
   }
 
   void _handleGuest() {
+    AuthService.instance.signOut();
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => const HostelListScreen()),
     );
@@ -202,8 +211,12 @@ class _LoginScreenState extends State<LoginScreen> {
                             Align(
                               alignment: Alignment.centerRight,
                               child: InkWell(
-                                onTap: () =>
-                                    _showStubSnackBar('Forgot password tapped'),
+                                onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        const ForgotPasswordScreen(),
+                                  ),
+                                ),
                                 borderRadius: BorderRadius.circular(4),
                                 child: const Padding(
                                   padding: EdgeInsets.symmetric(
@@ -225,8 +238,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
                             // Log in Button
                             PrimaryButton(
-                              label: 'Log in',
-                              onPressed: _handleLogin,
+                              label: _loading ? 'Please wait...' : 'Log in',
+                              onPressed: _loading ? null : _handleLogin,
                             ),
                             const SizedBox(height: 16),
 
@@ -253,8 +266,19 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ),
                                   ),
                                   InkWell(
-                                    onTap: () =>
-                                        _showStubSnackBar('Sign up tapped'),
+                                    onTap: () async {
+                                      final email =
+                                          await Navigator.of(context)
+                                              .push<String>(
+                                        MaterialPageRoute(
+                                          builder: (_) => const SignUpScreen(),
+                                        ),
+                                      );
+                                      if (email != null && mounted) {
+                                        _emailController.text = email;
+                                        _passwordController.clear();
+                                      }
+                                    },
                                     borderRadius: BorderRadius.circular(4),
                                     child: const Padding(
                                       padding: EdgeInsets.symmetric(

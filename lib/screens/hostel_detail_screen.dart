@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../data/favorites_store.dart';
 import '../models/hostel.dart';
 import '../models/hostel_photo.dart';
 import '../repositories/hostel_photo_repository.dart';
@@ -673,15 +674,30 @@ class _HostelDetailScreenState extends State<HostelDetailScreen> {
                         shape: const CircleBorder(),
                         child: InkWell(
                           customBorder: const CircleBorder(),
-                          onTap: () => _showStubSnackBar('Saved to favorites'),
-                          child: const SizedBox(
+                          onTap: () async {
+                            final msg = await FavoritesStore.instance
+                                .toggle(widget.hostelId);
+                            if (mounted) _showStubSnackBar(msg);
+                          },
+                          child: SizedBox(
                             width: 44,
                             height: 44,
                             child: Center(
-                              child: Icon(
-                                LucideIcons.heart,
-                                size: 22,
-                                color: AppColors.text,
+                              child: ListenableBuilder(
+                                listenable: FavoritesStore.instance,
+                                builder: (context, _) {
+                                  final fav = FavoritesStore.instance
+                                      .isFavorite(widget.hostelId);
+                                  return Icon(
+                                    fav
+                                        ? Icons.favorite
+                                        : Icons.favorite_border,
+                                    size: 22,
+                                    color: fav
+                                        ? AppColors.error
+                                        : AppColors.text,
+                                  );
+                                },
                               ),
                             ),
                           ),

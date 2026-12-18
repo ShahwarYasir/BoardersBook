@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../data/review_store.dart';
 import '../models/hostel.dart';
+import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/rating_input_row.dart';
@@ -30,6 +32,7 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
 
   final TextEditingController _feedbackController = TextEditingController();
 
+  bool _submitting = false;
   String? _ratingsError;
   String? _feedbackError;
 
@@ -58,7 +61,8 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
     return (_cleanliness! + _food! + _security! + _value!) / 4.0;
   }
 
-  void _submitReview() {
+  Future<void> _submitReview() async {
+    if (_submitting) return;
     setState(() {
       _ratingsError = null;
       _feedbackError = null;
@@ -99,10 +103,10 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
       return;
     }
 
-    // TODO: In production, use the logged-in Firebase user and Firestore.
+    final auth = AuthService.instance;
     final newReview = ReviewItem(
-      reviewerName: 'Anonymous boarder',
-      initials: 'AB',
+      reviewerName: auth.displayName,
+      initials: auth.initials,
       relativeDate: 'Just now',
       overall: (_averageRating * 10).round() / 10.0,
       cleanliness: _cleanliness!,
@@ -113,11 +117,26 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
       verified: false,
     );
 
-    ReviewStore.instance.addReview(widget.hostel.id, newReview);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _submitting = true);
+    try {
+      await ReviewStore.instance
+          .addReview(widget.hostel.id, newReview)
+          .timeout(const Duration(seconds: 6));
+    } on TimeoutException {
+      // Slow connection: Firestore keeps the write queued, so carry on.
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _submitting = false);
+      messenger.showSnackBar(
+        SnackBar(content: Text('Could not save review: $e')),
+      );
+      return;
+    }
 
+    if (!mounted) return;
     Navigator.of(context).pop();
-
-    ScaffoldMessenger.of(context).showSnackBar(
+    messenger.showSnackBar(
       const SnackBar(
         content: Text('Thanks, your review has been added.'),
         duration: Duration(seconds: 2),

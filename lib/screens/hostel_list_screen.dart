@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
+import '../data/favorites_store.dart';
 import '../data/review_store.dart';
 import '../models/hostel.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_text_field.dart';
 import '../widgets/bottom_nav_bar.dart';
 import '../widgets/hostel_card.dart';
+import 'compare_hostels_screen.dart';
 import 'hostel_detail_screen.dart';
+import 'profile_screen.dart';
 
 class HostelListScreen extends StatefulWidget {
   const HostelListScreen({super.key});
@@ -110,9 +113,9 @@ class _HostelListScreenState extends State<HostelListScreen> {
             Expanded(
               child: _currentTabIndex == 0
                   ? _buildHostelsTab()
-                  : _buildPlaceholderTab(
-                      _currentTabIndex == 1 ? 'Food' : 'Profile',
-                    ),
+                  : _currentTabIndex == 2
+                      ? const ProfileScreen()
+                      : _buildPlaceholderTab('Food'),
             ),
             BottomNavBar(
               currentIndex: _currentTabIndex,
@@ -179,13 +182,32 @@ class _HostelListScreenState extends State<HostelListScreen> {
                 ],
               ),
               const SizedBox(height: 4),
-              const Text(
-                'Find your hostel',
-                style: TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.text,
-                ),
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Find your hostel',
+                      style: TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.text,
+                      ),
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const CompareHostelsScreen(),
+                      ),
+                    ),
+                    icon: const Icon(Icons.compare_arrows, size: 20),
+                    label: const Text('Compare'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.navy,
+                      textStyle: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 14),
 
@@ -326,8 +348,10 @@ class _HostelListScreenState extends State<HostelListScreen> {
                           ),
                         );
                       },
-                      onFavoriteTap: () {
-                        _showStubSnackBar('Saved to favorites');
+                      onFavoriteTap: () async {
+                        final msg =
+                            await FavoritesStore.instance.toggle(hostel.id);
+                        if (mounted) _showStubSnackBar(msg);
                       },
                     );
                   },
