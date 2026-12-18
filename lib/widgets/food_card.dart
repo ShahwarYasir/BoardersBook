@@ -31,21 +31,22 @@ class FoodCard extends StatelessWidget {
 
   String get _accessibilityLabel {
     final price = place.startingPrice;
-    final priceText = price == null
-        ? 'Price not listed'
-        : 'From ${formatMoney(price)}';
+    final priceText = price == null ? 'Price not listed' : _priceLabel(price);
     final ratingText = place.reviewCount > 0
         ? '${place.ratingAverage?.toStringAsFixed(1) ?? 'No rating'}, ${place.reviewCount} reviews'
         : 'No reviews yet';
     return [
       place.name,
-      place.category.label,
+      place.displayCategoryLabel,
       place.area,
       if (place.priceLevel != null) place.priceLevel!.label,
       priceText,
       ratingText,
     ].join(', ');
   }
+
+  String _priceLabel(int price) =>
+      'From ${formatMoney(price)}${place.isSampleData ? ' (sample)' : ''}';
 
   @override
   Widget build(BuildContext context) {
@@ -139,7 +140,7 @@ class FoodCard extends StatelessWidget {
                           runSpacing: 6,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            TagChip(label: place.category.label),
+                            TagChip(label: place.displayCategoryLabel),
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -188,7 +189,7 @@ class FoodCard extends StatelessWidget {
                               if (startingPrice != null)
                                 Flexible(
                                   child: Text(
-                                    'From ${formatMoney(startingPrice)}',
+                                    _priceLabel(startingPrice),
                                     textAlign: TextAlign.end,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,

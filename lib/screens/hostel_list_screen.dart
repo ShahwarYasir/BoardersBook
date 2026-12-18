@@ -162,12 +162,12 @@ class _HostelListScreenState extends State<HostelListScreen> {
               // Location & Title
               Row(
                 children: [
-                  Icon(
+                  const Icon(
                     LucideIcons.mapPin,
                     size: 14,
                     color: AppColors.teal,
                   ),
-                  SizedBox(width: 4),
+                  const SizedBox(width: 4),
                   const Expanded(child: Text(
                     'Hostel City, Islamabad',
                     style: TextStyle(

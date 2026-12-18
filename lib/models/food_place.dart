@@ -82,6 +82,7 @@ class FoodPlace {
   final String? openingHours;
   final List<FoodMenuItem> menu;
   final bool isSampleData;
+  final bool categoryIsSample;
   final double? ratingAverage;
   final int reviewCount;
   final List<FoodReviewItem> reviews;
@@ -99,6 +100,7 @@ class FoodPlace {
     this.openingHours,
     this.menu = const [],
     this.isSampleData = false,
+    this.categoryIsSample = false,
     this.ratingAverage,
     this.reviewCount = 0,
     this.reviews = const [],
@@ -117,6 +119,7 @@ class FoodPlace {
     String? openingHours,
     List<FoodMenuItem>? menu,
     bool? isSampleData,
+    bool? categoryIsSample,
     double? ratingAverage,
     int? reviewCount,
     List<FoodReviewItem>? reviews,
@@ -134,6 +137,7 @@ class FoodPlace {
       openingHours: openingHours ?? this.openingHours,
       menu: menu ?? this.menu,
       isSampleData: isSampleData ?? this.isSampleData,
+      categoryIsSample: categoryIsSample ?? this.categoryIsSample,
       ratingAverage: ratingAverage ?? this.ratingAverage,
       reviewCount: reviewCount ?? this.reviewCount,
       reviews: reviews ?? this.reviews,
@@ -151,4 +155,7 @@ class FoodPlace {
   }
 
   bool get hasLocation => latitude != null && longitude != null;
+
+  String get displayCategoryLabel =>
+      '${category.label}${categoryIsSample ? ' (sample)' : ''}';
 }
