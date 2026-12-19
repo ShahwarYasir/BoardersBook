@@ -3,25 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../models/food_place.dart';
+import '../repositories/food_photo_repository.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
+import 'food_image.dart';
 import 'rating_pill.dart';
 import 'tag_chip.dart';
-
-IconData foodCategoryIconFor(FoodCategory category) {
-  switch (category) {
-    case FoodCategory.desi:
-      return LucideIcons.utensils;
-    case FoodCategory.fastFood:
-      return LucideIcons.hamburger;
-    case FoodCategory.cafe:
-      return LucideIcons.coffee;
-    case FoodCategory.bakery:
-      return LucideIcons.croissant;
-    case FoodCategory.chinese:
-      return LucideIcons.soup;
-  }
-}
 
 class FoodCard extends StatelessWidget {
   final FoodPlace place;
@@ -82,14 +69,20 @@ class FoodCard extends StatelessWidget {
                     width: double.infinity,
                     child: Stack(
                       children: [
-                        const Positioned.fill(
-                          child: ColoredBox(color: AppColors.sky),
-                        ),
-                        Center(
-                          child: Icon(
-                            foodCategoryIconFor(place.category),
-                            size: 38,
-                            color: AppColors.navy,
+                        Positioned.fill(
+                          child: FutureBuilder<FoodPhotos>(
+                            future: FoodPhotoRepository.instance.photosFor(
+                              place.id,
+                            ),
+                            builder: (context, snapshot) => FoodImage(
+                              path: snapshot.data?.photos.isNotEmpty == true
+                                  ? snapshot.data!.photos.first
+                                  : null,
+                              placeName: place.name,
+                              category: place.category,
+                              width: double.infinity,
+                              height: 112,
+                            ),
                           ),
                         ),
                         Positioned(

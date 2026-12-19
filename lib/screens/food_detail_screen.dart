@@ -4,17 +4,21 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../data/food_store.dart';
 import '../models/food_place.dart';
+import '../repositories/food_photo_repository.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
-import '../widgets/food_card.dart';
+import '../widgets/food_category_icon.dart';
 import '../widgets/food_empty_reviews_card.dart';
+import '../widgets/food_image.dart';
 import '../widgets/food_menu_row.dart';
+import '../widgets/food_photo_gallery.dart';
 import '../widgets/food_review_card.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/rating_bar.dart';
 import '../widgets/rating_stars.dart';
 import '../widgets/section_title.dart';
 import '../widgets/tag_chip.dart';
+import 'food_photo_viewer_screen.dart';
 import 'write_food_review_screen.dart';
 
 class FoodDetailScreen extends StatelessWidget {
@@ -142,7 +146,7 @@ class FoodDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _details(FoodPlace place, BuildContext context) {
+  Widget _details(FoodPlace place, FoodPhotos photos, BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(top: 236),
       child: Container(
@@ -227,6 +231,44 @@ class FoodDetailScreen extends StatelessWidget {
             const SizedBox(height: 24),
             const SectionTitle(title: 'Menu'),
             const SizedBox(height: 12),
+            if (photos.menuPhotos.isNotEmpty) ...[
+              const SectionTitle(title: 'Menu photo'),
+              const SizedBox(height: 10),
+              SizedBox(
+                height: 112,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: photos.menuPhotos.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 10),
+                  itemBuilder: (context, index) => Semantics(
+                    button: true,
+                    label: 'Open menu photo ${index + 1}',
+                    child: GestureDetector(
+                      key: ValueKey('food-menu-photo-$index'),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => FoodPhotoViewerScreen(
+                            place: place,
+                            photoPath: photos.menuPhotos[index],
+                          ),
+                        ),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: FoodImage(
+                          path: photos.menuPhotos[index],
+                          placeName: place.name,
+                          category: place.category,
+                          width: 176,
+                          height: 112,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+            ],
             if (place.menu.isEmpty)
               const Text(
                 'Menu not added yet',
@@ -256,6 +298,35 @@ class FoodDetailScreen extends StatelessWidget {
                 FoodReviewCard(review: place.reviews[index]),
               ],
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _header(FoodPlace place, FoodPhotos photos) {
+    if (photos.photos.isNotEmpty) {
+      return FoodPhotoGallery(place: place, photos: photos.photos);
+    }
+    return SizedBox(
+      height: 260,
+      width: double.infinity,
+      child: ColoredBox(
+        color: AppColors.sky,
+        child: Center(
+          child: Container(
+            width: 76,
+            height: 76,
+            decoration: const BoxDecoration(
+              color: AppColors.navy,
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: Icon(
+              foodCategoryIconFor(place.category),
+              size: 40,
+              color: AppColors.white,
+            ),
+          ),
         ),
       ),
     );
@@ -327,51 +398,35 @@ class FoodDetailScreen extends StatelessWidget {
         final place = FoodStore.instance.placeById(placeId);
         if (place == null) return _notAvailable(context);
 
-        final topPadding = MediaQuery.of(context).padding.top;
-        return Scaffold(
-          backgroundColor: AppColors.beige,
-          body: Stack(
-            children: [
-              Positioned.fill(
-                child: SingleChildScrollView(
-                  child: Stack(
-                    children: [
-                      SizedBox(
-                        height: 260,
-                        width: double.infinity,
-                        child: ColoredBox(
-                          color: AppColors.sky,
-                          child: Center(
-                            child: Container(
-                              width: 76,
-                              height: 76,
-                              decoration: const BoxDecoration(
-                                color: AppColors.navy,
-                                shape: BoxShape.circle,
-                              ),
-                              alignment: Alignment.center,
-                              child: Icon(
-                                foodCategoryIconFor(place.category),
-                                size: 40,
-                                color: AppColors.white,
-                              ),
-                            ),
-                          ),
-                        ),
+        return FutureBuilder<FoodPhotos>(
+          future: FoodPhotoRepository.instance.photosFor(place.id),
+          builder: (context, snapshot) {
+            final photos = snapshot.data ?? const FoodPhotos();
+            final topPadding = MediaQuery.of(context).padding.top;
+            return Scaffold(
+              backgroundColor: AppColors.beige,
+              body: Stack(
+                children: [
+                  Positioned.fill(
+                    child: SingleChildScrollView(
+                      child: Stack(
+                        children: [
+                          _header(place, photos),
+                          _details(place, photos, context),
+                        ],
                       ),
-                      _details(place, context),
-                    ],
+                    ),
                   ),
-                ),
+                  Positioned(
+                    top: topPadding > 0 ? topPadding + 8 : 16,
+                    left: 16,
+                    child: _backButton(context),
+                  ),
+                  _bottomBar(place, context),
+                ],
               ),
-              Positioned(
-                top: topPadding > 0 ? topPadding + 8 : 16,
-                left: 16,
-                child: _backButton(context),
-              ),
-              _bottomBar(place, context),
-            ],
-          ),
+            );
+          },
         );
       },
     );
