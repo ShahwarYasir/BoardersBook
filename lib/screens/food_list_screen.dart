@@ -18,17 +18,6 @@ class FoodListScreen extends StatefulWidget {
 }
 
 class _FoodListScreenState extends State<FoodListScreen> {
-  static const List<String> _filters = [
-    'All',
-    'Desi',
-    'Fast food',
-    'Cafe',
-    'Bakery',
-    'Chinese',
-    'Budget',
-    'Top rated',
-  ];
-
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
   String _selectedFilter = 'All';
@@ -88,7 +77,9 @@ class _FoodListScreenState extends State<FoodListScreen> {
       child: ListenableBuilder(
         listenable: FoodStore.instance,
         builder: (context, _) {
-          final places = _filteredPlaces(FoodStore.instance.places);
+          final sourcePlaces = FoodStore.instance.places;
+          final places = _filteredPlaces(sourcePlaces);
+          final filters = _filterLabels(sourcePlaces);
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -166,11 +157,12 @@ class _FoodListScreenState extends State<FoodListScreen> {
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Row(
-                        children: _filters.map((filter) {
+                        children: filters.map((filter) {
                           final isSelected = _selectedFilter == filter;
                           return Padding(
                             padding: const EdgeInsets.only(right: 8),
                             child: Semantics(
+                              key: ValueKey('food-filter-$filter'),
                               button: true,
                               selected: isSelected,
                               label: filter,
@@ -266,5 +258,12 @@ class _FoodListScreenState extends State<FoodListScreen> {
         },
       ),
     );
+  }
+
+  List<String> _filterLabels(List<FoodPlace> places) {
+    final categories = FoodCategory.values
+        .where((category) => places.any((place) => place.category == category))
+        .map((category) => category.label);
+    return ['All', ...categories, 'Budget', 'Top rated'];
   }
 }
