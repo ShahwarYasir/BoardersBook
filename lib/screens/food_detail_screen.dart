@@ -23,8 +23,14 @@ import 'write_food_review_screen.dart';
 
 class FoodDetailScreen extends StatelessWidget {
   final String placeId;
+  @visibleForTesting
+  final FoodPlace? placeOverride;
 
-  const FoodDetailScreen({super.key, required this.placeId});
+  const FoodDetailScreen({
+    super.key,
+    required this.placeId,
+    this.placeOverride,
+  });
 
   Future<void> _openReview(BuildContext context) async {
     Navigator.of(context).push(
@@ -395,8 +401,8 @@ class FoodDetailScreen extends StatelessWidget {
     return ListenableBuilder(
       listenable: FoodStore.instance,
       builder: (context, _) {
-        final place = FoodStore.instance.placeById(placeId);
-        if (place == null) return _notAvailable(context);
+        final place = placeOverride ?? FoodStore.instance.placeById(placeId);
+        if (place == null || place.id != placeId) return _notAvailable(context);
 
         return FutureBuilder<FoodPhotos>(
           future: FoodPhotoRepository.instance.photosFor(place.id),

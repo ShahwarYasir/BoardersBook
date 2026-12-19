@@ -131,15 +131,17 @@ void main() {
       expect(mockFoodPlaces.first.startingPrice, 100);
     });
 
-    test('places have unique ids and only sample menus are populated', () {
-      expect(mockFoodPlaces, hasLength(10));
+    test('mock list contains exactly the four photo places', () {
+      expect(mockFoodPlaces.map((place) => place.id).toSet(), {
+        'zest_pizza_burger',
+        'crusteez',
+        'beefry',
+        'gb_trios',
+      });
+      expect(mockFoodPlaces, hasLength(4));
       expect(
         mockFoodPlaces.map((place) => place.id).toSet(),
         hasLength(mockFoodPlaces.length),
-      );
-      expect(
-        mockFoodPlaces.where((place) => place.menu.isEmpty).map((p) => p.id),
-        ['makhan_malai_restaurant', 'hujra_restaurant', 'the_smoke_cafe'],
       );
       expect(mockFoodPlaces.every((place) => place.priceLevel == null), isTrue);
       expect(
@@ -159,40 +161,39 @@ void main() {
       );
     });
 
-    test('hasLocation is true only when both coordinates are supplied', () {
-      expect(
-        mockFoodPlaces
-            .where((place) => place.hasLocation)
-            .map((place) => place.id),
-        [
-          'zest_pizza_burger',
-          'crusteez',
-          'chaaye_khana',
-          'simply_sufi_xprs',
-          'new_koshar',
-          'beefry',
-          'gb_trios',
-        ],
-      );
-      expect(mockFoodPlaces.first.hasLocation, isTrue);
-      expect(
-        mockFoodPlaces
-            .firstWhere((place) => place.id == 'makhan_malai_restaurant')
-            .hasLocation,
-        isFalse,
-      );
-      expect(
-        const FoodPlace(
-          id: 'partial_location',
-          name: 'Place',
-          category: FoodCategory.cafe,
-          description: '',
-          area: '',
-          latitude: 1,
-        ).hasLocation,
-        isFalse,
-      );
-    });
+    test(
+      'photo places have locations and null coordinates stay unsupported',
+      () {
+        expect(
+          mockFoodPlaces
+              .where((place) => place.hasLocation)
+              .map((place) => place.id),
+          ['zest_pizza_burger', 'crusteez', 'beefry', 'gb_trios'],
+        );
+        expect(mockFoodPlaces.first.hasLocation, isTrue);
+        expect(
+          const FoodPlace(
+            id: 'no_location',
+            name: 'Place without a location',
+            category: FoodCategory.cafe,
+            description: '',
+            area: '',
+          ).hasLocation,
+          isFalse,
+        );
+        expect(
+          const FoodPlace(
+            id: 'partial_location',
+            name: 'Place',
+            category: FoodCategory.cafe,
+            description: '',
+            area: '',
+            latitude: 1,
+          ).hasLocation,
+          isFalse,
+        );
+      },
+    );
 
     test('copyWith preserves and changes sample-data status', () {
       final zest = mockFoodPlaces.first;

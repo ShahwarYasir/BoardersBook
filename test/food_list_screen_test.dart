@@ -29,7 +29,7 @@ void main() {
     FoodStore.instance;
   });
 
-  testWidgets('shows all ten food places in the list', (tester) async {
+  testWidgets('shows all four food places in the list', (tester) async {
     setPhoneSize(tester);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -75,7 +75,9 @@ void main() {
     expect(find.text('Zest Pizza & Burger'), findsNothing);
   });
 
-  testWidgets('Budget filter handles listings without prices', (tester) async {
+  testWidgets('Budget filter puts the lowest sample price first', (
+    tester,
+  ) async {
     setPhoneSize(tester);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -89,13 +91,58 @@ void main() {
 
     final firstFoodCard = tester.widget<FoodCard>(find.byType(FoodCard).first);
     expect(firstFoodCard.place.startingPrice, 100);
-    expect(
-      mockFoodPlaces
-          .where((place) => place.startingPrice == null)
-          .map((place) => place.id),
-      ['makhan_malai_restaurant', 'hujra_restaurant', 'the_smoke_cafe'],
-    );
     expect(find.textContaining('From Rs 100'), findsWidgets);
+  });
+
+  testWidgets(
+    'category chips include only categories in use and fixed filters',
+    (tester) async {
+      setPhoneSize(tester);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(createFoodTestApp());
+
+      for (final category in [
+        'All',
+        'Fast food',
+        'Bakery',
+        'Budget',
+        'Top rated',
+      ]) {
+        expect(find.byKey(ValueKey('food-filter-$category')), findsOneWidget);
+      }
+      for (final category in ['Desi', 'Cafe', 'Chinese']) {
+        expect(find.byKey(ValueKey('food-filter-$category')), findsNothing);
+      }
+    },
+  );
+
+  testWidgets('card with a locally defined place without a price omits it', (
+    tester,
+  ) async {
+    setPhoneSize(tester);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    const placeWithoutPrice = FoodPlace(
+      id: 'no_price',
+      name: 'Place without a price',
+      category: FoodCategory.fastFood,
+      description: '',
+      area: 'Park Road',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const Scaffold(
+          body: FoodCard(place: placeWithoutPrice, onTap: _emptyTap),
+        ),
+      ),
+    );
+
+    expect(placeWithoutPrice.startingPrice, isNull);
+    expect(find.textContaining('From Rs'), findsNothing);
   });
 
   testWidgets('shows the no-results message', (tester) async {
