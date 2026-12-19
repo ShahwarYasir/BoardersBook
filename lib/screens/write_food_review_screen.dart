@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:flutter/services.dart' show MaxLengthEnforcement;
 
 import '../data/food_store.dart';
 import '../models/food_place.dart';
@@ -8,6 +9,17 @@ import '../theme/app_colors.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/rating_input_row.dart';
 import '../widgets/rating_stars.dart';
+
+String? foodReviewCommentError(String comment) {
+  final length = comment.trim().length;
+  if (length < 10) {
+    return 'Please write at least 10 characters';
+  }
+  if (length > 1000) {
+    return 'Please keep your review to 1000 characters or fewer';
+  }
+  return null;
+}
 
 class WriteFoodReviewScreen extends StatefulWidget {
   final String placeId;
@@ -33,7 +45,7 @@ class _WriteFoodReviewScreenState extends State<WriteFoodReviewScreen> {
   int? _value;
   String? _ratingsError;
   String? _feedbackError;
-  bool _submitted = false;
+  bool _saving = false;
 
   @override
   void initState() {
@@ -81,21 +93,25 @@ class _WriteFoodReviewScreenState extends State<WriteFoodReviewScreen> {
     );
   }
 
-  void _submitReview() {
-    if (_submitted) return;
+  Future<void> _submitReview() async {
+    if (_saving) return;
     setState(() {
       _ratingsError = null;
       _feedbackError = null;
     });
 
     final trimmedFeedback = _feedbackController.text.trim();
-    if (!_allRated) {
+    if (!_allRated ||
+        !_averageRating.isFinite ||
+        _averageRating < 1 ||
+        _averageRating > 5) {
       setState(() => _ratingsError = 'Please rate all 3 categories');
       _scrollTo(_ratingsCardKey);
       return;
     }
-    if (trimmedFeedback.length < 10) {
-      setState(() => _feedbackError = 'Please write at least 10 characters');
+    final commentError = foodReviewCommentError(trimmedFeedback);
+    if (commentError != null) {
+      setState(() => _feedbackError = commentError);
       _scrollTo(_feedbackCardKey);
       return;
     }
@@ -103,7 +119,6 @@ class _WriteFoodReviewScreenState extends State<WriteFoodReviewScreen> {
     final place = FoodStore.instance.placeById(widget.placeId);
     if (place == null) return;
 
-    setState(() => _submitted = true);
     final newReview = FoodReviewItem(
       reviewerName: _reviewerName,
       initials: _reviewerInitials,
@@ -115,15 +130,38 @@ class _WriteFoodReviewScreenState extends State<WriteFoodReviewScreen> {
       comment: trimmedFeedback,
     );
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Thanks, your review has been added.'),
-        duration: Duration(seconds: 2),
-      ),
-    );
-    setState(() => _submitted = true);
-    FoodStore.instance.addReview(widget.placeId, newReview);
-    Navigator.of(context).pop();
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _saving = true);
+    try {
+      await FoodStore.instance.addReview(widget.placeId, newReview);
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Thanks, your review has been added.'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      final isPermissionDenied = error.toString().contains('permission-denied');
+      if (isPermissionDenied) {
+        debugPrint('Food review save failed: $error');
+      }
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            isPermissionDenied
+                ? 'Could not save your review. Please try again later.'
+                : error is String
+                ? error
+                : error.toString(),
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   Widget _backButton(BuildContext context) {
@@ -363,7 +401,8 @@ class _WriteFoodReviewScreenState extends State<WriteFoodReviewScreen> {
                               controller: _feedbackController,
                               minLines: 5,
                               maxLines: 8,
-                              maxLength: 500,
+                              maxLength: 1000,
+                              maxLengthEnforcement: MaxLengthEnforcement.none,
                               style: const TextStyle(
                                 fontSize: 15,
                                 color: AppColors.text,
@@ -391,7 +430,7 @@ class _WriteFoodReviewScreenState extends State<WriteFoodReviewScreen> {
                           Align(
                             alignment: Alignment.centerRight,
                             child: Text(
-                              '${_feedbackController.text.length} / 500',
+                              '${_feedbackController.text.length} / 1000',
                               style: const TextStyle(
                                 fontSize: 12,
                                 color: AppColors.textSub,
@@ -429,11 +468,25 @@ class _WriteFoodReviewScreenState extends State<WriteFoodReviewScreen> {
               ),
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
               child: Center(
-                child: PrimaryButton(
-                  label: 'Submit review',
-                  height: 54,
-                  radius: 16,
-                  onPressed: _submitted ? null : _submitReview,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    PrimaryButton(
+                      label: _saving ? '' : 'Submit review',
+                      height: 54,
+                      radius: 16,
+                      onPressed: _saving ? null : _submitReview,
+                    ),
+                    if (_saving)
+                      const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppColors.white,
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ),
