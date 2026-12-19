@@ -10,10 +10,13 @@ import 'package:boardersbook/widgets/food_empty_reviews_card.dart';
 import 'package:boardersbook/widgets/food_review_card.dart';
 import 'package:boardersbook/widgets/rating_stars.dart';
 
-Widget createFoodDetailApp({String placeId = 'zest_pizza_burger'}) {
+Widget createFoodDetailApp({
+  String placeId = 'zest_pizza_burger',
+  FoodPlace? placeOverride,
+}) {
   return MaterialApp(
     theme: AppTheme.lightTheme,
-    home: FoodDetailScreen(placeId: placeId),
+    home: FoodDetailScreen(placeId: placeId, placeOverride: placeOverride),
   );
 }
 
@@ -32,8 +35,18 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
+    const placeWithoutMenu = FoodPlace(
+      id: 'no_menu',
+      name: 'Place without a menu',
+      category: FoodCategory.cafe,
+      description: '',
+      area: 'Park Road',
+    );
     await tester.pumpWidget(
-      createFoodDetailApp(placeId: 'makhan_malai_restaurant'),
+      createFoodDetailApp(
+        placeId: placeWithoutMenu.id,
+        placeOverride: placeWithoutMenu,
+      ),
     );
     await tester.scrollUntilVisible(
       find.text('Menu not added yet'),
@@ -60,17 +73,28 @@ void main() {
     expect(find.text('Sample menu. Prices are not verified.'), findsOneWidget);
   });
 
-  testWidgets('place with no location or price details still renders', (
+  testWidgets('local place with null location, price and hours still renders', (
     tester,
   ) async {
     setPhoneSize(tester);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(createFoodDetailApp(placeId: 'crusteez'));
+    const localPlace = FoodPlace(
+      id: 'local_missing_data',
+      name: 'Local place',
+      category: FoodCategory.cafe,
+      description: '',
+      area: 'Park Road',
+    );
+    await tester.pumpWidget(
+      createFoodDetailApp(placeId: localPlace.id, placeOverride: localPlace),
+    );
 
-    expect(find.text('Crusteez'), findsOneWidget);
+    expect(find.text('Local place'), findsOneWidget);
     expect(find.text('Hours not listed'), findsOneWidget);
+    expect(localPlace.hasLocation, isFalse);
+    expect(localPlace.startingPrice, isNull);
     expect(tester.takeException(), isNull);
   });
 
