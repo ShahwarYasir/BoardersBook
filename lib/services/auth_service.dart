@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 class AuthService {
   AuthService._();
@@ -73,6 +74,41 @@ class AuthService {
     }
   }
 
+  /// Signs in with Google. Returns true when signed in, or false if the
+  /// user closed the Google window without choosing an account.
+  Future<bool> signInWithGoogle() async {
+    try {
+      final provider = GoogleAuthProvider()
+        ..addScope('email')
+        ..setCustomParameters({'prompt': 'select_account'});
+      final UserCredential cred = kIsWeb
+          ? await _auth.signInWithPopup(provider)
+          : await _auth.signInWithProvider(provider);
+      final user = cred.user;
+      if (user == null) return false;
+
+      if (cred.additionalUserInfo?.isNewUser ?? false) {
+        await _db.collection('users').doc(user.uid).set({
+          'name': user.displayName ?? '',
+          'email': user.email ?? '',
+          'createdAt': FieldValue.serverTimestamp(),
+          'favorites': <String>[],
+        }, SetOptions(merge: true));
+      }
+      return true;
+    } on FirebaseAuthException catch (e) {
+      const cancelled = {
+        'popup-closed-by-user',
+        'cancelled-popup-request',
+        'canceled',
+        'web-context-canceled',
+        'web-context-cancelled',
+      };
+      if (cancelled.contains(e.code)) return false;
+      throw _friendly(e);
+    }
+  }
+
   Future<void> signOut() => _auth.signOut();
 
   String _friendly(FirebaseAuthException e) {
@@ -87,6 +123,12 @@ class AuthService {
         return 'An account with this email already exists.';
       case 'weak-password':
         return 'Password must be at least 6 characters.';
+      case 'account-exists-with-different-credential':
+        return 'An account with this email already exists. Log in with your password instead.';
+      case 'popup-blocked':
+        return 'The Google window was blocked. Allow pop-ups and try again.';
+      case 'operation-not-allowed':
+        return 'Google sign-in is not enabled yet.';
       case 'network-request-failed':
         return 'No internet connection.';
       default:

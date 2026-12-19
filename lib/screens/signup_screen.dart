@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../services/auth_service.dart';
-import '../theme/app_colors.dart';
-import '../widgets/app_text_field.dart';
-import '../widgets/primary_button.dart';
+import '../widgets/auth_widgets.dart';
+import 'hostel_list_screen.dart';
 
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
@@ -17,8 +15,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final _emailC = TextEditingController();
   final _passC = TextEditingController();
   final _confirmC = TextEditingController();
-
+  bool _obscure = true;
   bool _loading = false;
+  bool _googleLoading = false;
 
   @override
   void dispose() {
@@ -39,14 +38,24 @@ class _SignUpScreenState extends State<SignUpScreen> {
     final name = _nameC.text.trim();
     final email = _emailC.text.trim();
     final pass = _passC.text;
+
     if (name.isEmpty || email.isEmpty || pass.isEmpty) {
       _msg('Please fill in all fields.');
+      return;
+    }
+    if (!email.contains('@') || !email.contains('.')) {
+      _msg('Please enter a valid email address.');
+      return;
+    }
+    if (pass.length < 6) {
+      _msg('Password must be at least 6 characters.');
       return;
     }
     if (pass != _confirmC.text) {
       _msg('Passwords do not match.');
       return;
     }
+
     setState(() => _loading = true);
     try {
       await AuthService.instance.signUp(
@@ -65,108 +74,75 @@ class _SignUpScreenState extends State<SignUpScreen> {
     }
   }
 
-  Widget _label(String text) => Padding(
-        padding: const EdgeInsets.only(bottom: 6),
-        child: Text(
-          text,
-          style: const TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: AppColors.text,
-          ),
-        ),
-      );
+  Future<void> _handleGoogle() async {
+    setState(() => _googleLoading = true);
+    try {
+      final signedIn = await AuthService.instance.signInWithGoogle();
+      if (!mounted) return;
+      if (signedIn) {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const HostelListScreen()),
+          (route) => false,
+        );
+      } else {
+        setState(() => _googleLoading = false);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _googleLoading = false);
+      _msg(e.toString());
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.navy,
-      appBar: AppBar(
-        backgroundColor: AppColors.navy,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: AppColors.beige),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    Text(
-                      'Create account',
-                      style: TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.beige,
-                      ),
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      'Join BoardersBook to review hostels.',
-                      style: TextStyle(fontSize: 15, color: AppColors.sky),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                constraints: BoxConstraints(
-                  minHeight: MediaQuery.of(context).size.height - 240,
-                ),
-                decoration: const BoxDecoration(
-                  color: AppColors.beige,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-                ),
-                padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _label('Full name'),
-                    AppTextField(
-                      controller: _nameC,
-                      hintText: 'Your name',
-                      prefixIcon: LucideIcons.user,
-                    ),
-                    const SizedBox(height: 16),
-                    _label('Email'),
-                    AppTextField(
-                      controller: _emailC,
-                      hintText: 'you@example.com',
-                      prefixIcon: LucideIcons.mail,
-                      keyboardType: TextInputType.emailAddress,
-                    ),
-                    const SizedBox(height: 16),
-                    _label('Password'),
-                    AppTextField(
-                      controller: _passC,
-                      hintText: 'At least 6 characters',
-                      prefixIcon: LucideIcons.lock,
-                      obscureText: true,
-                    ),
-                    const SizedBox(height: 16),
-                    _label('Confirm password'),
-                    AppTextField(
-                      controller: _confirmC,
-                      hintText: 'Repeat your password',
-                      prefixIcon: LucideIcons.lock,
-                      obscureText: true,
-                    ),
-                    const SizedBox(height: 16),
+    final toggle = PasswordToggle(
+      obscured: _obscure,
+      onTap: () => setState(() => _obscure = !_obscure),
+    );
 
-                    PrimaryButton(
-                      label: _loading ? 'Please wait...' : 'Sign up',
-                      onPressed: _loading ? null : _submit,
-                    ),
-
-                  ],
-                ),
-              ),
-            ],
+    return AuthScaffold(
+      title: 'Create Account',
+      subtitle: 'Join BoardersBook to review hostels and save your favorites.',
+      actionLabel: 'Sign In',
+      onAction: () => Navigator.of(context).maybePop(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AuthField(
+            controller: _nameC,
+            hint: 'Full name',
+            icon: Icons.person_outline,
           ),
-        ),
+          const SizedBox(height: 14),
+          AuthField(
+            controller: _emailC,
+            hint: 'Email',
+            icon: Icons.mail_outline,
+            keyboardType: TextInputType.emailAddress,
+          ),
+          const SizedBox(height: 14),
+          AuthField(
+            controller: _passC,
+            hint: 'Password (6+ characters)',
+            icon: Icons.lock_outline,
+            obscure: _obscure,
+            suffix: toggle,
+          ),
+          const SizedBox(height: 14),
+          AuthField(
+            controller: _confirmC,
+            hint: 'Confirm password',
+            icon: Icons.lock_outline,
+            obscure: _obscure,
+          ),
+          const SizedBox(height: 22),
+          AuthButton(label: 'Sign Up', loading: _loading, onPressed: _submit),
+          const SizedBox(height: 22),
+          const AuthDivider(text: 'or sign up with'),
+          const SizedBox(height: 18),
+          GoogleButton(onPressed: _handleGoogle, loading: _googleLoading),
+        ],
       ),
     );
   }

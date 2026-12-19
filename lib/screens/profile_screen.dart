@@ -4,6 +4,8 @@ import '../data/favorites_store.dart';
 import '../data/review_store.dart';
 import '../models/hostel.dart';
 import '../services/auth_service.dart';
+import '../services/boarder_service.dart';
+import '../widgets/verify_boarder_sheet.dart';
 import '../theme/app_colors.dart';
 import '../widgets/primary_button.dart';
 import 'hostel_detail_screen.dart';
@@ -128,6 +130,17 @@ class ProfileScreen extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             const Text(
+              'My hostel',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: AppColors.text,
+              ),
+            ),
+            const SizedBox(height: 10),
+            _myHostel(context),
+            const SizedBox(height: 24),
+            const Text(
               'Saved hostels',
               style: TextStyle(
                 fontSize: 18,
@@ -157,6 +170,94 @@ class ProfileScreen extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+
+  Widget _myHostel(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([BoarderService.instance, ReviewStore.instance]),
+      builder: (context, _) {
+        final id = BoarderService.instance.hostelId;
+        if (id == null) {
+          return Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppColors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Do you live in a hostel?',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.text,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Enter your hostel code to become a verified boarder. '
+                  'Your reviews get a badge and you can add photos.',
+                  style: TextStyle(fontSize: 13, color: AppColors.textSub),
+                ),
+                const SizedBox(height: 12),
+                PrimaryButton(
+                  label: 'Verify as boarder',
+                  height: 48,
+                  onPressed: () async {
+                    final ok = await showVerifyBoarderSheet(context);
+                    if (ok && context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('You are now a verified boarder.')),
+                      );
+                    }
+                  },
+                ),
+              ],
+            ),
+          );
+        }
+        final name = ReviewStore.instance.hostelById(id)?.name ?? id;
+        return Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppColors.tagBg,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.verified, color: AppColors.teal, size: 24),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.text,
+                      ),
+                    ),
+                    const Text(
+                      'Verified boarder',
+                      style: TextStyle(fontSize: 12.5, color: AppColors.textSub),
+                    ),
+                  ],
+                ),
+              ),
+              TextButton(
+                onPressed: () => BoarderService.instance.leave(),
+                child: const Text('Remove'),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 

@@ -7,7 +7,8 @@ enum PhotoCategory {
   washroom,
   mess,
   menu,
-  other;
+  other,
+  community;
 
   String get label {
     switch (this) {
@@ -29,6 +30,8 @@ enum PhotoCategory {
         return 'Menu';
       case PhotoCategory.other:
         return 'Other';
+      case PhotoCategory.community:
+        return 'Community';
     }
   }
 }
@@ -38,9 +41,19 @@ class HostelPhoto {
   final PhotoCategory category;
   final int order;
 
+  /// Only set for photos added by users (stored in Firestore).
+  final String? docId;
+  final String? hostelId;
+  final String? ownerUid;
+
   const HostelPhoto({
     required this.path,
     required this.category,
     required this.order,
+    this.docId,
+    this.hostelId,
+    this.ownerUid,
   });
+
+  bool get isCommunity => category == PhotoCategory.community;
 }

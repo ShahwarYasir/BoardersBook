@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import '../repositories/community_photo_repository.dart';
 import '../theme/app_colors.dart';
 
 class HostelImage extends StatelessWidget {
@@ -28,6 +29,25 @@ class HostelImage extends StatelessWidget {
         width: width,
         height: height,
       );
+    }
+
+    if (assetPath.startsWith(CommunityPhotoRepository.prefix)) {
+      final bytes = CommunityPhotoRepository.bytesFor(assetPath);
+      if (bytes != null) {
+        return Image.memory(
+          bytes,
+          fit: fit,
+          alignment: alignment,
+          width: width,
+          height: height,
+          errorBuilder: (context, error, stackTrace) => SvgPicture.asset(
+            'assets/images/room.svg',
+            fit: fit,
+            width: width,
+            height: height,
+          ),
+        );
+      }
     }
 
     return LayoutBuilder(

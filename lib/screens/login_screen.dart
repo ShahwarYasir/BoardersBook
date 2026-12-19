@@ -1,16 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
-import '../theme/app_colors.dart';
-import '../widgets/app_text_field.dart';
-import '../widgets/primary_button.dart';
 import '../services/auth_service.dart';
+import '../theme/app_colors.dart';
+import '../widgets/auth_widgets.dart';
 import 'forgot_password_screen.dart';
 import 'hostel_list_screen.dart';
 import 'signup_screen.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  final String? initialEmail;
+
+  const LoginScreen({super.key, this.initialEmail});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -21,6 +20,15 @@ class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController _passwordController = TextEditingController();
   bool _obscurePassword = true;
   bool _loading = false;
+  bool _googleLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialEmail != null) {
+      _emailController.text = widget.initialEmail!;
+    }
+  }
 
   @override
   void dispose() {
@@ -29,12 +37,29 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  void _msg(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), duration: const Duration(seconds: 3)),
+    );
+  }
+
+  void _goHome() {
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const HostelListScreen()),
+      (route) => false,
+    );
+  }
+
   Future<void> _handleLogin() async {
     final email = _emailController.text.trim();
-    final password = _passwordController.text.trim();
+    final password = _passwordController.text;
 
     if (email.isEmpty || password.isEmpty) {
-      _showStubSnackBar('Please enter both email and password.');
+      _msg('Please enter both email and password.');
+      return;
+    }
+    if (!email.contains('@') || !email.contains('.')) {
+      _msg('Please enter a valid email address.');
       return;
     }
 
@@ -42,272 +67,114 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       await AuthService.instance.signIn(email: email, password: password);
       if (!mounted) return;
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const HostelListScreen()),
-      );
+      _goHome();
     } catch (e) {
       if (!mounted) return;
       setState(() => _loading = false);
-      _showStubSnackBar(e.toString());
+      _msg(e.toString());
+    }
+  }
+
+  Future<void> _handleGoogle() async {
+    setState(() => _googleLoading = true);
+    try {
+      final signedIn = await AuthService.instance.signInWithGoogle();
+      if (!mounted) return;
+      if (signedIn) {
+        _goHome();
+      } else {
+        setState(() => _googleLoading = false);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _googleLoading = false);
+      _msg(e.toString());
     }
   }
 
   void _handleGuest() {
     AuthService.instance.signOut();
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const HostelListScreen()),
-    );
+    _goHome();
   }
 
-  void _showStubSnackBar(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        duration: const Duration(seconds: 2),
-      ),
+  Future<void> _openSignUp() async {
+    final email = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => const SignUpScreen()),
     );
+    if (email != null && mounted) {
+      _emailController.text = email;
+      _passwordController.clear();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.navy,
-      resizeToAvoidBottomInset: true,
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          return SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: IntrinsicHeight(
-                child: Stack(
-                  children: [
-                    // Top header area (330px tall)
-                    Positioned(
-                      top: 0,
-                      left: 0,
-                      right: 0,
-                      height: 330,
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          SvgPicture.asset(
-                            'assets/images/login_scene.svg',
-                            fit: BoxFit.cover,
-                            alignment: Alignment.topLeft,
-                          ),
-                          Positioned(
-                            left: 24,
-                            top: 60,
-                            right: 24,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Image.asset(
-                                  'assets/images/logo-arch.png',
-                                  width: 44,
-                                  fit: BoxFit.contain,
-                                ),
-                                const SizedBox(height: 10),
-                                const Text(
-                                  'Welcome back',
-                                  style: TextStyle(
-                                    fontSize: 28,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.beige,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                const Text(
-                                  'Log in to read and write honest hostel reviews.',
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w400,
-                                    color: AppColors.sky,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    // Sheet starting at y=316
-                    Padding(
-                      padding: const EdgeInsets.only(top: 316),
-                      child: Container(
-                        width: double.infinity,
-                        decoration: const BoxDecoration(
-                          color: AppColors.beige,
-                          borderRadius: BorderRadius.vertical(
-                            top: Radius.circular(28),
-                          ),
-                        ),
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 28,
-                          horizontal: 24,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            // Email Label & Field
-                            const Text(
-                              'Email',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.text,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            AppTextField(
-                              controller: _emailController,
-                              hintText: 'you@example.com',
-                              prefixIcon: LucideIcons.mail,
-                              keyboardType: TextInputType.emailAddress,
-                            ),
-                            const SizedBox(height: 16),
-
-                            // Password Label & Field
-                            const Text(
-                              'Password',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.text,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            AppTextField(
-                              controller: _passwordController,
-                              hintText: 'Enter your password',
-                              prefixIcon: LucideIcons.lock,
-                              obscureText: _obscurePassword,
-                              suffixIcon: SizedBox(
-                                width: 44,
-                                height: 44,
-                                child: IconButton(
-                                  icon: Icon(
-                                    _obscurePassword
-                                        ? LucideIcons.eyeOff
-                                        : LucideIcons.eye,
-                                    size: 20,
-                                    color: AppColors.textSub,
-                                  ),
-                                  onPressed: () {
-                                    setState(() {
-                                      _obscurePassword = !_obscurePassword;
-                                    });
-                                  },
-                                  tooltip: _obscurePassword
-                                      ? 'Show password'
-                                      : 'Hide password',
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-
-                            // Forgot password?
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: InkWell(
-                                onTap: () => Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) =>
-                                        const ForgotPasswordScreen(),
-                                  ),
-                                ),
-                                borderRadius: BorderRadius.circular(4),
-                                child: const Padding(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: 4,
-                                    vertical: 8,
-                                  ),
-                                  child: Text(
-                                    'Forgot password?',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.navy,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-
-                            // Log in Button
-                            PrimaryButton(
-                              label: _loading ? 'Please wait...' : 'Log in',
-                              onPressed: _loading ? null : _handleLogin,
-                            ),
-                            const SizedBox(height: 16),
-
-                            // Continue as guest Button
-                            PrimaryButton(
-                              label: 'Continue as guest',
-                              onPressed: _handleGuest,
-                              isOutlined: true,
-                            ),
-                            const SizedBox(height: 16),
-
-                            // Bottom New to BoardersBook? Sign up
-                            Center(
-                              child: Wrap(
-                                alignment: WrapAlignment.center,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  const Text(
-                                    'New to BoardersBook? ',
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w400,
-                                      color: AppColors.textSub,
-                                    ),
-                                  ),
-                                  InkWell(
-                                    onTap: () async {
-                                      final email =
-                                          await Navigator.of(context)
-                                              .push<String>(
-                                        MaterialPageRoute(
-                                          builder: (_) => const SignUpScreen(),
-                                        ),
-                                      );
-                                      if (email != null && mounted) {
-                                        _emailController.text = email;
-                                        _passwordController.clear();
-                                      }
-                                    },
-                                    borderRadius: BorderRadius.circular(4),
-                                    child: const Padding(
-                                      padding: EdgeInsets.symmetric(
-                                        horizontal: 4,
-                                        vertical: 8,
-                                      ),
-                                      child: Text(
-                                        'Sign up',
-                                        style: TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w700,
-                                          color: AppColors.navy,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
+    return AuthScaffold(
+      title: 'Sign In',
+      subtitle: 'Welcome back! Log in to review hostels and save your favorites.',
+      actionLabel: 'Register',
+      onAction: _openSignUp,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AuthField(
+            controller: _emailController,
+            hint: 'Email',
+            icon: Icons.mail_outline,
+            keyboardType: TextInputType.emailAddress,
+          ),
+          const SizedBox(height: 14),
+          AuthField(
+            controller: _passwordController,
+            hint: 'Password',
+            icon: Icons.lock_outline,
+            obscure: _obscurePassword,
+            suffix: PasswordToggle(
+              obscured: _obscurePassword,
+              onTap: () => setState(() => _obscurePassword = !_obscurePassword),
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ForgotPasswordScreen()),
+              ),
+              child: const Text(
+                'Forgot password?',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.teal,
                 ),
               ),
             ),
-          );
-        },
+          ),
+          const SizedBox(height: 4),
+          AuthButton(
+            label: 'Sign In',
+            loading: _loading,
+            onPressed: _handleLogin,
+          ),
+          const SizedBox(height: 22),
+          const AuthDivider(),
+          const SizedBox(height: 18),
+          GoogleButton(onPressed: _handleGoogle, loading: _googleLoading),
+          const Spacer(),
+          const SizedBox(height: 16),
+          Center(
+            child: TextButton(
+              onPressed: _handleGuest,
+              child: const Text(
+                'Continue as guest',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.navy,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
