@@ -65,6 +65,29 @@ void main() {
     );
   });
 
+  testWidgets('default food map count includes the four pinned places', (
+    tester,
+  ) async {
+    phoneSize(tester);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const MapScreen(hostels: [], useNetworkTiles: false),
+      ),
+    );
+
+    expect(
+      find.text(
+        'Showing 4 of 4 places with a pinned location. '
+        'Some pins are approximate sample locations.',
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('shows both marker types for supplied coordinates', (
     tester,
   ) async {

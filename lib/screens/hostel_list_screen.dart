@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../data/favorites_store.dart';
+import '../data/firestore_food_review_repository.dart';
 import '../data/food_store.dart';
 import '../data/review_store.dart';
 import '../services/auth_service.dart';
@@ -35,6 +36,7 @@ class _HostelListScreenState extends State<HostelListScreen> {
   void initState() {
     super.initState();
     FoodStore.reviewerNameResolver = () => AuthService.instance.displayName;
+    FoodStore.instance.useRepository(FirestoreFoodReviewRepository());
   }
 
   final List<String> _categories = const [
