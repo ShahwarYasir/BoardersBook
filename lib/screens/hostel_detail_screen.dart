@@ -6,6 +6,7 @@ import '../services/auth_service.dart';
 import 'login_screen.dart';
 import '../models/hostel.dart';
 import '../models/hostel_photo.dart';
+import '../repositories/community_photo_repository.dart';
 import '../repositories/hostel_photo_repository.dart';
 import '../theme/app_colors.dart';
 import '../utils/formatters.dart';
@@ -69,6 +70,14 @@ class _HostelDetailScreenState extends State<HostelDetailScreen> {
     if (!mounted) return;
     setState(() {
       _allPhotos = photos;
+    });
+
+    // User-added photos arrive a moment later, without delaying the rest.
+    final community =
+        await CommunityPhotoRepository.instance.photosFor(widget.hostelId);
+    if (!mounted || community.isEmpty) return;
+    setState(() {
+      _allPhotos = [...photos, ...community];
     });
   }
 

@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../models/hostel.dart';
 import '../models/hostel_photo.dart';
+import '../repositories/community_photo_repository.dart';
 import '../repositories/hostel_photo_repository.dart';
+import '../services/auth_service.dart';
+import '../services/boarder_service.dart';
+import '../widgets/verify_boarder_sheet.dart';
 import '../theme/app_colors.dart';
 import '../widgets/photo_chip_row.dart';
 import '../widgets/photo_grid.dart';
@@ -28,6 +33,7 @@ class _HostelGalleryScreenState extends State<HostelGalleryScreen> {
   late final HostelPhotoRepository _repo;
   List<HostelPhoto> _allPhotos = [];
   bool _isLoading = true;
+  bool _uploading = false;
   int _selectedChipIndex = 0;
   List<PhotoChipItem> _chipItems = [];
 
@@ -49,8 +55,12 @@ class _HostelGalleryScreenState extends State<HostelGalleryScreen> {
     }
   }
 
-  Future<void> _loadPhotos() async {
-    final photos = await _repo.photosFor(widget.hostel.id);
+  Future<void> _loadPhotos({PhotoCategory? focus}) async {
+    final results = await Future.wait<List<HostelPhoto>>([
+      _repo.photosFor(widget.hostel.id),
+      CommunityPhotoRepository.instance.photosFor(widget.hostel.id),
+    ]);
+    final photos = [...results[0], ...results[1]];
     if (!mounted) return;
 
     final nonMenuPhotos =
@@ -77,8 +87,9 @@ class _HostelGalleryScreenState extends State<HostelGalleryScreen> {
     ];
 
     int initialIndex = 0;
-    if (widget.initialCategory != null) {
-      final found = items.indexWhere((it) => it.category == widget.initialCategory);
+    final target = focus ?? widget.initialCategory;
+    if (target != null) {
+      final found = items.indexWhere((it) => it.category == target);
       if (found != -1) {
         initialIndex = found;
       }
@@ -90,6 +101,100 @@ class _HostelGalleryScreenState extends State<HostelGalleryScreen> {
       _selectedChipIndex = initialIndex;
       _isLoading = false;
     });
+  }
+
+  void _msg(String text) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(text), duration: const Duration(seconds: 3)),
+    );
+  }
+
+  Future<void> _addPhoto() async {
+    if (!AuthService.instance.isLoggedIn) {
+      _msg('Log in to add photos.');
+      return;
+    }
+
+    if (!BoarderService.instance.isBoarderOf(widget.hostel.id)) {
+      final enterCode = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Boarders only'),
+          content: Text(
+            'Only verified boarders of ${widget.hostel.name} can add photos. '
+            'Do you have a hostel code?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Not now'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('Enter code'),
+            ),
+          ],
+        ),
+      );
+      if (enterCode != true || !mounted) return;
+      final verified =
+          await showVerifyBoarderSheet(context, hostel: widget.hostel);
+      if (!verified || !mounted) return;
+    }
+
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: AppColors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 8),
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('Take a photo'),
+              onTap: () => Navigator.of(ctx).pop(ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Choose from gallery'),
+              onTap: () => Navigator.of(ctx).pop(ImageSource.gallery),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (source == null) return;
+
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: source,
+        maxWidth: 1280,
+        imageQuality: 60,
+      );
+      if (picked == null) return;
+
+      final bytes = await picked.readAsBytes();
+      if (bytes.length > 650 * 1024) {
+        _msg('That photo is too large (max about 650 KB). Try a smaller one.');
+        return;
+      }
+
+      if (!mounted) return;
+      setState(() => _uploading = true);
+      await CommunityPhotoRepository.instance.addPhoto(widget.hostel.id, bytes);
+      if (!mounted) return;
+      await _loadPhotos(focus: PhotoCategory.community);
+      _msg('Photo added. Thanks for contributing!');
+    } catch (e) {
+      if (mounted) _msg('Could not add photo: $e');
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
   }
 
   List<HostelPhoto> _getDisplayedPhotos() {
@@ -162,6 +267,39 @@ class _HostelGalleryScreenState extends State<HostelGalleryScreen> {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
+                  const SizedBox(width: 8),
+                  Semantics(
+                    button: true,
+                    label: 'Add photo',
+                    child: Material(
+                      color: AppColors.navy,
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: _uploading ? null : _addPhoto,
+                        child: SizedBox(
+                          width: 44,
+                          height: 44,
+                          child: Center(
+                            child: _uploading
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: AppColors.white,
+                                    ),
+                                  )
+                                : const Icon(
+                                    Icons.add_a_photo_outlined,
+                                    size: 20,
+                                    color: AppColors.white,
+                                  ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -229,8 +367,9 @@ class _HostelGalleryScreenState extends State<HostelGalleryScreen> {
                       )
                     : PhotoGrid(
                         photos: displayedPhotos,
-                        onPhotoTap: (index) {
-                          Navigator.of(context).push(
+                        onPhotoTap: (index) async {
+                          final changed =
+                              await Navigator.of(context).push<bool>(
                             MaterialPageRoute(
                               builder: (_) => PhotoViewerScreen(
                                 photos: displayedPhotos,
@@ -238,6 +377,7 @@ class _HostelGalleryScreenState extends State<HostelGalleryScreen> {
                               ),
                             ),
                           );
+                          if (changed == true && mounted) _loadPhotos();
                         },
                       ),
               ),

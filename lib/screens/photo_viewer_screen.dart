@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../models/hostel_photo.dart';
+import '../repositories/community_photo_repository.dart';
+import '../services/auth_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/hostel_image.dart';
 
@@ -33,6 +35,63 @@ class _PhotoViewerScreenState extends State<PhotoViewerScreen> {
   void dispose() {
     _pageController.dispose();
     super.dispose();
+  }
+
+  Widget _deleteSlot(HostelPhoto photo) {
+    final uid = AuthService.instance.currentUser?.uid;
+    if (!photo.isCommunity || uid == null || photo.ownerUid != uid) {
+      return const SizedBox(width: 44, height: 44);
+    }
+    return Material(
+      color: AppColors.white,
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: () => _confirmDelete(photo),
+        child: const SizedBox(
+          width: 44,
+          height: 44,
+          child: Center(
+            child: Icon(
+              Icons.delete_outline,
+              size: 20,
+              color: Color(0xFF1E2A38),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmDelete(HostelPhoto photo) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete this photo?'),
+        content: const Text('This removes your photo for everyone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await CommunityPhotoRepository.instance.deletePhoto(photo);
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not delete photo: $e')),
+      );
+    }
   }
 
   @override
@@ -118,6 +177,7 @@ class _PhotoViewerScreenState extends State<PhotoViewerScreen> {
                     ),
                   ),
                 ),
+                _deleteSlot(currentPhoto),
               ],
             ),
           ),

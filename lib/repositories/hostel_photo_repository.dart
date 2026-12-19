@@ -13,8 +13,14 @@ class LocalAssetPhotoRepository implements HostelPhotoRepository {
 
   LocalAssetPhotoRepository();
 
+  /// Local asset photos only. These are cached, so hostel cards load their
+  /// cover photo instantly. User-added photos are fetched separately by the
+  /// detail and gallery screens.
   @override
-  Future<List<HostelPhoto>> photosFor(String hostelId) async {
+  Future<List<HostelPhoto>> photosFor(String hostelId) =>
+      _localPhotos(hostelId);
+
+  Future<List<HostelPhoto>> _localPhotos(String hostelId) async {
     if (_cache.containsKey(hostelId)) {
       return _cache[hostelId]!;
     }

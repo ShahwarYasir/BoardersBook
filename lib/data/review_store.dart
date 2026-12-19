@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import '../models/hostel.dart';
 import '../services/auth_service.dart';
+import '../services/boarder_service.dart';
 import 'mock_hostels.dart';
 
 /// Holds the hostels shown in the app. Hostel details come from local mock
@@ -120,7 +121,7 @@ class ReviewStore extends ChangeNotifier {
       'security': review.security,
       'value': review.value,
       'comment': review.comment,
-      'verified': review.verified,
+      'verified': BoarderService.instance.isBoarderOf(hostelId),
       'createdAt': FieldValue.serverTimestamp(),
     });
   }
